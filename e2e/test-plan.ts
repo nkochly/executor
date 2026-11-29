@@ -5928,6 +5928,18 @@ export const scenarios = plan({
       local: na("This scenario uses hosted app domains."),
     },
   },
+  appUiLongSrcset: {
+    fixtures: "actors",
+    file: "app-ui-srcset.spec.ts",
+    appOrigin: true,
+    title:
+      "an app page whose srcset holds a long run of commas is served as fast as a page of its size and rewritten",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Cloud serves app pages through the same hosted page code that self-host runs."),
+      local: na("This scenario uses hosted sign-in; Local rewrites pages with the same code."),
+    },
+  },
   appUi: {
     fixtures: "actors",
     file: "app-ui.spec.ts",
