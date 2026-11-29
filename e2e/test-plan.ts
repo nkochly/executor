@@ -7855,6 +7855,20 @@ export const scenarios = plan({
       cloud: na("Uses a loopback provider fixture."),
     },
   },
+  webhookSourceOrder: {
+    file: "webhook-source-order.spec.ts",
+    title:
+      "Pending webhook sources are served first in, first out, and the lease lets one sweep serve a source and loses no link made meanwhile",
+    targets: {
+      "self-host": scheduled,
+      local: na(
+        "The probe runs webhook-source reconciliation on PGlite in memory; one target covers it.",
+      ),
+      cloud: na(
+        "The probe runs webhook-source reconciliation on PGlite in memory; one target covers it.",
+      ),
+    },
+  },
   webhookSourceRetryBackoff: {
     fixtures: "actors",
     legacyStorage: true,
