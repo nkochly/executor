@@ -36,6 +36,8 @@ export interface SentRequest {
   readonly traceId: string;
   readonly spanId: string;
 }
+export type DeliveredSpan = (typeof SpanQuery.Type)["data"][number]["span"];
+
 /** One ended test-client span, sent through OTLP to complete the distributed trace. */
 export interface ClientSpan {
   traceId: string;

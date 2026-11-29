@@ -462,6 +462,13 @@ const verify = (suite: string | undefined, directory: string | undefined) =>
  * compared with main, not the pull request's base, so the top of a stack counts every layer.
  */
 const patchGuards: Readonly<Record<string, ReadonlyArray<string>>> = {
+  "@alchemy.run/cloudflare-runtime": [
+    "mcp-protocol-versions.spec.ts",
+    "local-workflow-engine-steps.spec.ts",
+    "local-workflow-engine-memory.spec.ts",
+    "workflow-durability.spec.ts",
+    "workflow-engine-calls.spec.ts",
+  ],
   "@better-auth/oauth-provider": [
     "mcp-oauth-refresh.spec.ts",
     "local-mcp-connections.spec.ts",
