@@ -42,7 +42,7 @@ import {
   makeAppWorkerResidency,
   type AppWorkerResidency,
 } from "./app-worker-residency.ts";
-import { compileWorkerApp } from "../workerd-build.ts";
+import { compileWorkerApp } from "@executor-js/sdk/workerd/build";
 import { assembleWorkerBundle } from "./worker-build-storage.ts";
 import { declarationFailed } from "./worker-source-map.ts";
 import {

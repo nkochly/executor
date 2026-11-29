@@ -5,6 +5,7 @@
   "compatibility_date": "2026-07-30",
   "compatibility_flags": ["nodejs_compat", "no_brotli_content_encoding"],
   "workers_dev": false,
+  "alias": { "@executor-js/sdk/workerd/build": "./src/remote-build.ts" },
   "worker_loaders": [{ "binding": "LOADER" }],
   "durable_objects": {
     "bindings": [{ "name": "DATA", "class_name": "AppDataSupervisor" }],
@@ -17,6 +18,7 @@
     { "binding": "PUBLIC_FETCH", "service": "executor-apps", "entrypoint": "PublicFetch" },
     { "binding": "SELF", "service": "executor", "entrypoint": "SelfOrigin" },
     { "binding": "HOST", "service": "executor", "entrypoint": "WorkflowCallbacks" },
+    { "binding": "BUILDS", "service": "executor-builds", "entrypoint": "AppBuilds" },
   ],
   "vars": {
     "AUTH": "service-binding",
