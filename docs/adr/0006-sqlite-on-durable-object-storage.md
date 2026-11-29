@@ -25,6 +25,11 @@ One client (`packages/fumadb-effect/src/implementation/sqlite.ts`, `sqlite-nativ
   writes 175-tool apps through tool search on native SQLite). The `e2e-sqlite` job in
   `.github/workflows/check.yml` runs that scenario with `EXECUTOR_E2E_DATABASE=sqlite` on every pull
   request, since the suite's default database is PGlite.
+- Search's batched reads of every app it reaches (upstream's batched search reads) and the link
+  helpers they share bind each id list as one value: `inValues` in
+  `dialect.ts` is `in (select value from json_each(?))` on SQLite and `in (...)` on PostgreSQL. With
+  one bound value per id, 33 apps would pass 100 values and every search would fall back to reading
+  each app alone. The same job runs the search statements scenario on SQLite, with 17 apps.
 - Booleans bind as 0 or 1, dates as epoch milliseconds (FumaDB's SQLite temporal encoding),
   undefined as null.
 - A Durable Object reports only a failure's message, and node:sqlite its own code; both name

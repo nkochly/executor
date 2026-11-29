@@ -13,6 +13,15 @@ export const sqliteMaxParameters = 100;
 export const maxParameters = (sql: SqlClient.SqlClient) =>
   isSqlite(sql) ? sqliteMaxParameters : 32000;
 
+export const inValues = (
+  sql: SqlClient.SqlClient,
+  column: string,
+  values: ReadonlyArray<string>,
+) =>
+  isSqlite(sql)
+    ? sql`${sql.literal(column)} in (select value from json_each(${JSON.stringify(values)}))`
+    : sql.in(column, values);
+
 export const now = (sql: SqlClient.SqlClient) => sql.literal(isSqlite(sql) ? sqliteNow : "now()");
 
 export const nowPlusSeconds = (sql: SqlClient.SqlClient, seconds: number) =>
