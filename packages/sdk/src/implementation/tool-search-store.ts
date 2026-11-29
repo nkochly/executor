@@ -4,7 +4,13 @@
  */
 import { Array as Arr, Clock, Effect, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
-import { isSqlite, maxParameters, sqliteMaxParameters, SqlJson } from "fumadb-effect/dialect";
+import {
+  inValues,
+  isSqlite,
+  maxParameters,
+  sqliteMaxParameters,
+  SqlJson,
+} from "fumadb-effect/dialect";
 import type { SqlError } from "effect/sql/SqlError";
 import {
   Json,
@@ -60,7 +66,22 @@ const Kept = Schema.Struct({
   routers: SqlJson(Schema.Array(ToolRouter)),
   superseded: Schema.NullOr(Schema.Number),
 });
+/**
+ * {@link Kept} with the listing and target it belongs to, for a read of several listings. Rows
+ * written before targets were recorded have none; they match no wanted target, as `listing`'s
+ * `target =` filter skips them.
+ */
+const KeptOf = Schema.Struct({
+  ...Kept.fields,
+  listing: Schema.String,
+  target: Schema.NullOr(Schema.String),
+});
 const Listed = Schema.Struct({ listing: Schema.String });
+const KeptTarget = Schema.Struct({
+  listing: Schema.String,
+  app: Schema.String,
+  target: Schema.NullOr(Schema.String),
+});
 /** A ranked page as one row: every part of it read in the same statement. */
 const Ranked = Schema.Struct({
   total: Schema.Int,
@@ -229,6 +250,38 @@ export const makeToolSearchStore = (sql: SqlClient.SqlClient) => {
         Effect.map((rows) => rows[0]),
         failed,
       ),
+    /**
+     * The kept rows of each of these listings of its target, in order, read in one statement;
+     * undefined where none is kept. Each answers as `listing` would for it alone.
+     */
+    listings: (
+      wanted: ReadonlyArray<{ readonly listing: ToolSearchListing; readonly target: string }>,
+    ) =>
+      wanted.length === 0
+        ? Effect.succeed([])
+        : sql`select listing, target, ${float8(sql, "at")} as at, digest, routers,
+            ${float8(sql, "superseded")} as superseded
+          from executor_tool_search_listings
+          where ${inValues(sql, "listing", [...new Set(wanted.map((entry) => entry.listing))])}`.pipe(
+            Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(KeptOf))),
+            Effect.map((rows) =>
+              wanted.map((entry) => {
+                const row = rows.find(
+                  (candidate) =>
+                    candidate.listing === entry.listing && candidate.target === entry.target,
+                );
+                return row === undefined
+                  ? undefined
+                  : {
+                      at: row.at,
+                      digest: row.digest,
+                      routers: row.routers,
+                      superseded: row.superseded,
+                    };
+              }),
+            ),
+            failed,
+          ),
     /**
      * Keep a superseded listing that a target resolves to again for as long as a current one,
      * so the executions that search it keep finding it.
@@ -509,12 +562,24 @@ const sqlitePage = (
 ) =>
   Effect.gen(function* () {
     // Targets whose listing is a row for their app and account set.
+    const kept =
+      input.targets.length === 0
+        ? []
+        : yield* sql`select listing, app, target from executor_tool_search_listings
+            where ${inValues(sql, "listing", [...new Set(input.targets.map((target) => target.listing))])}`.pipe(
+            Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(KeptTarget))),
+          );
     const present = new Set<number>();
-    for (const [ordinal, target] of input.targets.entries()) {
-      const rows = yield* sql`select 1 as present from executor_tool_search_listings
-        where listing = ${target.listing} and app = ${target.app} and target = ${target.target}`;
-      if (rows.length > 0) present.add(ordinal);
-    }
+    for (const [ordinal, target] of input.targets.entries())
+      if (
+        kept.some(
+          (row) =>
+            row.listing === target.listing &&
+            row.app === target.app &&
+            row.target === target.target,
+        )
+      )
+        present.add(ordinal);
     const listings = [...new Set([...present].map((ordinal) => input.targets[ordinal]!.listing))];
     const rows =
       listings.length === 0

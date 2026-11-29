@@ -1,4 +1,5 @@
 export {
+  inValues,
   isSqlite,
   isoText,
   json,
