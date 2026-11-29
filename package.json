@@ -13,6 +13,7 @@
     "apps/hosted/self-host/web",
     "apps/hosted/cloudflare",
     "apps/hosted/cloudflare/apps-worker",
+    "apps/hosted/cloudflare/builds-worker",
     "playground/catalog",
     "playground/hosted",
     "playground/sdk",

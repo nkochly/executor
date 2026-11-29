@@ -75,9 +75,10 @@ Platform services (`platform.ts`, `apps-worker/src/worker.ts`):
 - Until a binding is declared its service is a stand-in that refuses every operation with that
   service's own error, so the product opens, signs people in and serves MCP while apps cannot be
   stored, built or run.
-- The app host is upstream's shared workerd host, unchanged, on stock Workers: app isolates in
+- The app host is upstream's shared workerd host on stock Workers: app isolates in
   Dynamic Workers (`LOADER`), app data in Durable Object facets (`DATA`), workflow runs on
-  Cloudflare Workflows (`RUNS`). Only the product reaches it, through a service binding.
+  Cloudflare Workflows (`RUNS`). Only the product reaches it, through a service binding. It
+  compiles apps through the builds Worker (`BUILDS`), decision record 0016.
 - The app host asks the product for a build's code on every cold start, and one program's calls
   can cold-start many app Workers at once. The product keeps each build's record and each framework
   in memory under its own key (`packages/sdk/src/implementation/workerd-build-loader.ts`), as

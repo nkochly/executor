@@ -158,6 +158,7 @@
       "devDependencies": {
         "@cloudflare/workers-types": "5.20261104.1",
         "@effect/platform-node": "4.1.4",
+        "capnweb": "0.12.0",
         "esbuild": "0.28.2",
         "wrangler": "4.158.0",
       },
@@ -165,6 +166,7 @@
     "apps/hosted/cloudflare/apps-worker": {
       "name": "@executor-js/hosted-cloudflare-apps",
       "dependencies": {
+        "@executor-js/hosted-cloudflare-builds": "workspace:*",
         "@executor-js/sdk": "workspace:*",
       },
       "devDependencies": {
@@ -172,6 +174,17 @@
         "@effect/platform-node": "4.1.4",
         "@executor-js/app-templates": "workspace:*",
         "effect": "4.1.4",
+        "wrangler": "4.158.0",
+      },
+    },
+    "apps/hosted/cloudflare/builds-worker": {
+      "name": "@executor-js/hosted-cloudflare-builds",
+      "dependencies": {
+        "@executor-js/sdk": "workspace:*",
+        "effect": "4.1.4",
+      },
+      "devDependencies": {
+        "@cloudflare/workers-types": "5.20261104.1",
         "wrangler": "4.158.0",
       },
     },
@@ -1514,6 +1527,8 @@
     "@executor-js/hosted-cloudflare": ["@executor-js/hosted-cloudflare@workspace:packages/hosted-cloudflare"],
 
     "@executor-js/hosted-cloudflare-apps": ["@executor-js/hosted-cloudflare-apps@workspace:apps/hosted/cloudflare/apps-worker"],
+
+    "@executor-js/hosted-cloudflare-builds": ["@executor-js/hosted-cloudflare-builds@workspace:apps/hosted/cloudflare/builds-worker"],
 
     "@executor-js/hosted-cloudflare-worker": ["@executor-js/hosted-cloudflare-worker@workspace:apps/hosted/cloudflare"],
 

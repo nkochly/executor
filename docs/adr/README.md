@@ -25,3 +25,4 @@ this fork started from. Upstream's files keep upstream's code comments, so ports
 | [0013](0013-app-skills-over-mcp-skills-extension.md)      | App skills over the MCP skills extension                      |
 | [0014](0014-long-native-calls-as-mcp-tasks.md)            | Long native calls as MCP tasks                                |
 | [0015](0015-imported-mcp-servers-pass-their-skills.md)    | Imported MCP servers pass their skills through                |
+| [0016](0016-app-builds-in-their-own-worker.md)            | App builds in their own Worker                                |

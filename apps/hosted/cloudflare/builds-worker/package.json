@@ -1,0 +1,19 @@
+{
+  "name": "@executor-js/hosted-cloudflare-builds",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./reply": "./src/reply.ts"
+  },
+  "scripts": {
+    "build": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "@executor-js/sdk": "workspace:*",
+    "effect": "4.1.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261104.1",
+    "wrangler": "4.158.0"
+  }
+}

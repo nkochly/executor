@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",
-    "dev:product": "bun dev/prepare.ts && (node dev/host.mjs & wrangler dev -c dev/product.jsonc -c wrangler.jsonc -c dev/host-bindings.jsonc --var SELF_ORIGIN:http://localhost:8787 --var CREDENTIAL_SECRET:development-only-credential-handle-secret)"
+    "dev:product": "bun dev/prepare.ts && (node dev/host.mjs & wrangler dev -c dev/product.jsonc -c wrangler.jsonc -c dev/host-bindings.jsonc -c ../builds-worker/wrangler.jsonc --var SELF_ORIGIN:http://localhost:8787 --var CREDENTIAL_SECRET:development-only-credential-handle-secret)"
   },
   "dependencies": {
+    "@executor-js/hosted-cloudflare-builds": "workspace:*",
     "@executor-js/sdk": "workspace:*"
   },
   "devDependencies": {
