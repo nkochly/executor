@@ -15,6 +15,8 @@ const allowed = new Set([
   "@modelcontextprotocol/sdk/types.js",
   "@modelcontextprotocol/sdk/client/streamableHttp.js",
   "@modelcontextprotocol/sdk/validation/cfworker",
+  "@modelcontextprotocol/client",
+  "@modelcontextprotocol/client/ext/skills",
   "vitest",
   "vitest/config",
   "effect/http",

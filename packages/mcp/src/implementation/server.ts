@@ -15,7 +15,6 @@ import {
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpBody, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { ElicitationMode } from "../contracts/elicitation.ts";
-import { appSkillSource } from "./skill-source.ts";
 import { makeMcpTasks, type McpTasks } from "./mcp-tasks.ts";
 import {
   McpToolkit,
@@ -30,6 +29,7 @@ import { makeExecutions } from "./executions.ts";
 import { executeNative } from "./native-elicitation.ts";
 import { callTools, describeCatalog, executeProgram, searchCatalog } from "./execute.ts";
 import { decodeSkillsInput, skills } from "./skills.ts";
+import { skillCatalog } from "./skill-catalog.ts";
 import { eventsHandler } from "./events.ts";
 import { withOperationSpan } from "./telemetry.ts";
 import { CallerLabel, callerLabel } from "./caller-label.ts";
@@ -363,7 +363,7 @@ export const makeMcp = (options: McpOptions) =>
         return yield* Layer.mergeAll(
           toolkit,
           McpServer.events(eventsHandler(options.backend)),
-          Layer.effectDiscard(McpServer.registerSkillSource(appSkillSource(options.backend))),
+          McpServer.skillCatalog(skillCatalog(options.backend)),
           mode === "native" ? McpServer.tasks(tasksHandler(mcpTasks, nativeCaller)) : Layer.empty,
         ).pipe(
           Layer.provide(

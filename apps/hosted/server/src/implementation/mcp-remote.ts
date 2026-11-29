@@ -210,6 +210,7 @@ export const remoteMcpBackend = (
       });
   return {
     listSkills: run("listSkills"),
+    bundleSkills: run("bundleSkills"),
     readSkill: run("readSkill"),
     authorizeElicitation: run("authorizeElicitation"),
     listApps: run("listApps"),

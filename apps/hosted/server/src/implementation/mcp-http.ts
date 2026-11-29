@@ -93,6 +93,7 @@ const RequestBackend = Context.Reference<McpBackend<HostedMcpRequestError>>(
   {
     defaultValue: () => ({
       listSkills: unavailable,
+      bundleSkills: unavailable,
       readSkill: unavailable,
       listApps: unavailable,
       listAccounts: unavailable,
@@ -115,6 +116,8 @@ const RequestApprovalUrl = Context.Reference<
 const requestBackend: McpBackend<HostedMcpRequestError> = {
   listSkills: (input, options) =>
     Effect.flatMap(RequestBackend, (backend) => backend.listSkills(input, options)),
+  bundleSkills: (input, options) =>
+    Effect.flatMap(RequestBackend, (backend) => backend.bundleSkills(input, options)),
   readSkill: (input) => Effect.flatMap(RequestBackend, (backend) => backend.readSkill(input)),
   authorizeElicitation: (input) =>
     Effect.flatMap(RequestBackend, (backend) => backend.authorizeElicitation(input)),
@@ -389,6 +392,8 @@ export const hostedMcpRequestBackend = (access: McpAccess, address: McpAddress) 
       ...backend,
       listSkills: (input, options) =>
         current.pipe(Effect.flatMap((fresh) => fresh.listSkills(input, options))),
+      bundleSkills: (input, options) =>
+        current.pipe(Effect.flatMap((fresh) => fresh.bundleSkills(input, options))),
       readSkill: (input) => current.pipe(Effect.flatMap((fresh) => fresh.readSkill(input))),
 
       authorizeElicitation: (input) =>
