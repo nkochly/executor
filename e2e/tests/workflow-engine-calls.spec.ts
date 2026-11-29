@@ -1,19 +1,31 @@
 /**
  * A run's body meets an engine whose calls fail. The server's E2E fault list
  * (`EXECUTOR_TEST_WORKFLOW_ENGINE_FAULTS`, honoured only with `EXECUTOR_ENVIRONMENT=e2e`) fails
- * chosen calls as the platform's engine would, so no case depends on timing or on the platform.
+ * chosen calls as the platform's engine would, or holds one before it reaches the engine as a slow
+ * call would be, so no case depends on timing or on the platform.
  */
 import { expect, layer } from "@effect/vitest";
 import { Clock, Effect, Schedule, Schema } from "effect";
 import { randomUUID } from "node:crypto";
 import { Actors } from "../support/actors.ts";
 import { Api, body } from "../support/api.ts";
-import { Telemetry } from "../support/evidence.ts";
+import { type DeliveredSpan, Telemetry } from "../support/evidence.ts";
 import { HostedLive, withHostedCase } from "../support/case.ts";
 import { withApps } from "../support/apps-release.ts";
 import { WorkflowRun as Run } from "../support/workflow-app.ts";
 import { Target } from "../support/platform.ts";
 import { scenarios } from "../test-plan.ts";
+
+/** How long `napOnce`'s first sleep waits; the case reads it to judge how that sleep ended. */
+const napOnceMillis = 50;
+/**
+ * How far ahead the paused, terminated and transient sleepUntils wait. Their faults fail the
+ * engine's answer after it waited, so the call must reach the engine before its time: one that
+ * arrives after it meets the engine's refusal of a time in the past instead, which ends the sleep
+ * (`sleep-until.ts`), and the fault never answers. The hop to the engine on a loaded runner has
+ * taken over 100 ms; this leaves it far more than that.
+ */
+const untilAheadMillis = 3000;
 
 /** Each workflow meets the fault the plan configures for its step names. */
 const files = [
@@ -35,7 +47,7 @@ export const calls = query({ input: object({ label: string() }) }, async (ctx, i
 import { count } from "./operations.ts";
 /** Each sleep's engine call fails once, before the engine sees it. */
 export const napOnce = workflow({ input: object({}) }, async (ctx) => {
-  await ctx.step.sleep("nap-once", "50 milliseconds");
+  await ctx.step.sleep("nap-once", ${napOnceMillis});
   await ctx.step.sleepUntil("wake-once", Date.now() + 2000);
   return "awake";
 });
@@ -78,7 +90,7 @@ const answered = (name) => async (ctx) => {
 /** As \`answered\`, for a sleepUntil whose engine waited until its time and then answered. */
 const answeredUntil = (name) => async (ctx) => {
   try {
-    await ctx.step.sleepUntil(name, Date.now() + 50);
+    await ctx.step.sleepUntil(name, Date.now() + ${untilAheadMillis});
     return { slept: true };
   } catch (error) {
     return { slept: false, reason: error?.reason ?? null, errorName: error?.errorName ?? null, message: error?.message ?? null };
@@ -88,6 +100,19 @@ export const pausedOnce = workflow({ input: object({}) }, answered("paused-once"
 export const pausedUntil = workflow({ input: object({}) }, answeredUntil("paused-until"));
 export const terminatedUntil = workflow({ input: object({}) }, answeredUntil("terminated-until"));
 export const transientUntil = workflow({ input: object({}) }, answeredUntil("transient-until"));
+/**
+ * Its sleepUntil, a second ahead, reaches the engine three seconds late: after its time. The step
+ * after it counts how often it ran.
+ */
+export const lateUntil = workflow({ input: object({}) }, async (ctx) => {
+  try {
+    await ctx.step.sleepUntil("late-until", Date.now() + 1000);
+  } catch (error) {
+    return { slept: false, reason: error?.reason ?? null, errorName: error?.errorName ?? null, message: error?.message ?? null };
+  }
+  await ctx.step.runMutation("after-late-until", count, { label: "after-late-until" }, { retries: { limit: 0, delay: 0 } });
+  return { slept: true };
+});
 export const terminatedOnce = workflow({ input: object({}) }, answered("terminated-once"));
 export const relayedOnce = workflow({ input: object({}) }, answered("relayed-once"));
 `,
@@ -199,18 +224,72 @@ layer(HostedLive, { excludeTestServices: true })("Workflow engine calls", (it) =
           output: "awake",
         });
         if (cloud) {
-          // The engine replays the body after a sleep, so a sleep can have a span per replay;
-          // each sleep's own call was repeated once and none failed.
-          const onceSpans = yield* sleeps(once, 2);
-          for (const name of ["nap-once", "wake-once"]) {
-            const named = onceSpans.filter((span) =>
+          // A sleep's spans: one per execution of the body, and a span can be delivered twice.
+          const named = (spans: ReadonlyArray<DeliveredSpan>, name: string) =>
+            spans.filter((span) =>
               (span.tags["executor.workflow.step"] ?? "").includes(`:${name}:`),
             );
-            expect(named.map((span) => span.status)).not.toContain("error");
-            expect(named.map((span) => span.tags["executor.workflow.call.attempts"])).toContain(
-              "2",
+          const onceSpans = yield* sleeps(once, 1).pipe(
+            Effect.flatMap((spans) =>
+              ["nap-once", "wake-once"].every((name) => named(spans, name).length > 0)
+                ? Effect.succeed(spans)
+                : Effect.fail(new Error("a span of nap-once or wake-once is not delivered yet")),
+            ),
+            Effect.retry({ schedule: Schedule.spaced("250 millis"), times: 80 }),
+          );
+          const facts = (spans: ReadonlyArray<DeliveredSpan>) =>
+            JSON.stringify(
+              spans.map((span) => ({
+                status: span.status,
+                attempts: span.tags["executor.workflow.call.attempts"],
+                passed: span.tags["executor.workflow.call.passed"],
+                repeated: span.tags["executor.workflow.call.repeat_1.code"],
+                waited: span.tags["executor.workflow.call.waited"],
+                waitedMs: span.tags["executor.workflow.call.waited_ms"],
+              })),
             );
-          }
+          // nap-once is a sleep. Its fault fails the first call before the engine sees it, and the
+          // product then repeats it, unless that failed call itself lasted the sleep's duration:
+          // then the sleep's time has passed and the product ends it (a slow failure can outlast
+          // a 50 ms sleep on a busy host). Either is a correct end; any other is not.
+          const nap = named(onceSpans, "nap-once");
+          expect(
+            nap.map((span) => span.status),
+            `nap-once: ${facts(nap)}`,
+          ).not.toContain("error");
+          expect(
+            nap.some(
+              (span) =>
+                (span.tags["executor.workflow.call.attempts"] === "2" &&
+                  span.tags["executor.workflow.call.repeat_1.code"] === "internal") ||
+                // The product's own record of how long the failed call lasted, not this
+                // scenario's clock: a product that skipped the repeat would record less.
+                (span.tags["executor.workflow.call.attempts"] === "1" &&
+                  span.tags["executor.workflow.call.waited"] === "true" &&
+                  Number(span.tags["executor.workflow.call.waited_ms"]) >= napOnceMillis),
+            ),
+            `nap-once was repeated after its fault, or its failed call outlasted it: ${facts(nap)}`,
+          ).toBe(true);
+          // wake-once is a sleepUntil, which ends without the engine once its time has passed.
+          // The body computes that time with the app's clock, which advances only with its I/O,
+          // so on a slow host the time can have passed by the first call, before the engine is
+          // asked and before the fault is used. Either way the run is right: its fault failed the
+          // first call and the repeat ended it, or its first call found the time passed.
+          const wake = named(onceSpans, "wake-once");
+          expect(
+            wake.map((span) => span.status),
+            `wake-once: ${facts(wake)}`,
+          ).not.toContain("error");
+          expect(
+            wake.some(
+              (span) =>
+                (span.tags["executor.workflow.call.attempts"] === "2" &&
+                  span.tags["executor.workflow.call.repeat_1.code"] === "internal") ||
+                (span.tags["executor.workflow.call.attempts"] === "1" &&
+                  span.tags["executor.workflow.call.passed"] === "true"),
+            ),
+            `wake-once was repeated after its fault, or found its time passed: ${facts(wake)}`,
+          ).toBe(true);
         }
 
         // A sleepUntil a time that has passed is over without the engine, which refuses it.
@@ -349,6 +428,17 @@ layer(HostedLive, { excludeTestServices: true })("Workflow engine calls", (it) =
           status: "complete",
           output: { slept: true },
         });
+
+        // A sleepUntil that reaches the engine after its time meets the engine's refusal of a time
+        // in the past, which ends the sleep: its time has passed. This engine words that refusal its
+        // own way (`workflow-errors.ts`, `pastSleep`).
+        const lateUntil = yield* ended(yield* start("lateUntil"));
+        expect(lateUntil, JSON.stringify(lateUntil)).toMatchObject({
+          status: "complete",
+          output: { slept: true },
+        });
+        // The run went on past the sleep once: the step after it ran exactly once.
+        expect(yield* calls("after-late-until")).toBe(1);
       }),
     ),
   );
