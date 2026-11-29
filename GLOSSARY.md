@@ -261,6 +261,17 @@ These are the Trifecta's names for what agents meet through it.
   `.comment-baseline.json`; the `delete-comment` skill
   (`.claude/skills/delete-comment/SKILL.md`).
 
+- **agent core**: The shared module that opens a pi-durable harness on a
+  Durable Object with Trifecta's model, spend, failure and telemetry wiring:
+  the model layer through AI Gateway, the spend guard, failure reports and
+  the pi telemetry adapter. always-on-agent and wallflower's board agent both
+  run on it.
+  *Not:* always-on-agent (one person's agent), the board agent, the trust
+  layer, or the `agents` SDK itself.
+  *Code:* common `packages/agent-core` (copy of record), copied into
+  `vendor/agent-core` in always-on-agent and wallflower by `npm run sync` in
+  common.
+
 ### Bounded contexts
 
 Each repo owns the words for its own job. The shared core above is owned by
