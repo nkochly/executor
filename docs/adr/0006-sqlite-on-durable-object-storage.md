@@ -25,8 +25,8 @@ One client (`packages/fumadb-effect/src/implementation/sqlite.ts`, `sqlite-nativ
   writes 175-tool apps through tool search on native SQLite). The `e2e-sqlite` job in
   `.github/workflows/check.yml` runs that scenario with `EXECUTOR_E2E_DATABASE=sqlite` on every pull
   request, since the suite's default database is PGlite.
-- A statement that reads many apps or accounts at once, such as search's reads of every app it
-  reaches (upstream's batched search reads), binds each id list as one value: `inValues` in
+- Search's batched reads of every app it reaches (upstream's batched search reads) and the link
+  helpers they share bind each id list as one value: `inValues` in
   `dialect.ts` is `in (select value from json_each(?))` on SQLite and `in (...)` on PostgreSQL. With
   one bound value per id, 33 apps would pass 100 values and every search would fall back to reading
   each app alone. The same job runs the search statements scenario on SQLite, with 17 apps.
