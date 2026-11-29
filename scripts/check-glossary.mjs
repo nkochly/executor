@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const BLOCKS = [
-  { file: "GLOSSARY.md", what: "shared core", start: "<!-- glossary-core:start -->", end: "<!-- glossary-core:end -->", sha256: "c5e8fd9bd3e7a736f47ae02b1954f92a4dc20fb0981a9876c9779c12f8fa2474" },
+  { file: "GLOSSARY.md", what: "shared core", start: "<!-- glossary-core:start -->", end: "<!-- glossary-core:end -->", sha256: "09519a4bceec72567b8424f59b406bd23c2143e5282aa372f4e69d1d9e95ad6f" },
   { file: "CLAUDE.md", what: "shared rules", start: "<!-- shared-rules:start -->", end: "<!-- shared-rules:end -->", sha256: "3f5a71a1458c83906bfe6e9b589bef6f20877e46b7b728bb43c1e0c95adc2c09" },
 ];
 
