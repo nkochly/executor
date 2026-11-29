@@ -43,7 +43,10 @@ against `REVIEW.md`.
 - **One `ExecutorMcpSession` object per caller** (decision record 0003), and
   one `/rpc` socket from the product to the app host per app call.
 - **A framework change reaches a live app only when that app moves to the new
-  `apps` release.** Moving a person's app needs Nathan's go for that app.
+  `apps` release,** except what the host imports from the workspace `apps`
+  package: `apps/ui/serving` (page and asset serving, `ui-document.ts`) ships
+  with the next `executor-v2` deploy. Moving a person's app needs Nathan's go
+  for that app.
 - **Live app builds take `apps` from npm,** not from this checkout. App source the fork
   generates or edits may import only what a published `apps` release exports; a fork-only
   framework export passes the e2e suite and fails the live build (decision record 0015).
