@@ -1,0 +1,75 @@
+{
+  "patterns": [
+    {
+      "rule_name": "trifecta_cve_override",
+      "reminder": "Trifecta: an [[IgnoredVulns]] entry accepts a known vulnerability. Only Nathan may accept one (zero-CVE rule). Fix by upgrading or with an overrides entry instead, or ask him with the advisory id and the reason.",
+      "substrings": [
+        "IgnoredVulns"
+      ],
+      "paths": [
+        "**/osv-scanner.toml",
+        "**/trivy*.yaml",
+        "**/.trivyignore"
+      ]
+    },
+    {
+      "rule_name": "trifecta_scanner_ignore",
+      "reminder": "Trifecta: a gitleaks or semgrep ignore hides a finding. Only Nathan may accept one. Describe the finding in prose and ask him; never quote the token or literal.",
+      "regex": "nosemgrep|gitleaks:allow",
+      "exclude_paths": [
+        "**/.claude/security-patterns.json"
+      ]
+    },
+    {
+      "rule_name": "trifecta_gitleaks_ignore_file",
+      "reminder": "Trifecta: a .gitleaksignore entry accepts a secret-scan finding. Only Nathan may accept one; ask him first.",
+      "regex": "\\S",
+      "paths": [
+        "**/.gitleaksignore"
+      ]
+    },
+    {
+      "rule_name": "trifecta_reviewed_push",
+      "reminder": "Trifecta: a .github/reviewed-pushes entry lets a direct push through the merged-PR gate. Only Nathan may add one.",
+      "regex": "\\S",
+      "paths": [
+        "**/.github/reviewed-pushes*"
+      ]
+    },
+    {
+      "rule_name": "trifecta_model_host_direct",
+      "reminder": "Trifecta: every AI call goes through Cloudflare AI Gateway. Do not call a model provider's host directly; use the repo's gateway client.",
+      "regex": "https://(api\\.anthropic\\.com|api\\.openai\\.com|generativelanguage\\.googleapis\\.com)",
+      "exclude_paths": [
+        "**/.claude/**",
+        "**/*.md"
+      ]
+    },
+    {
+      "rule_name": "trifecta_secret_in_config",
+      "reminder": "Trifecta: secrets live only in Cloudflare Secrets Store, bound in the Trifecta stack. Never set one with wrangler secret put or in a vars block.",
+      "regex": "wrangler(\\.cmd)?\\s+secret\\s+(put|bulk)",
+      "exclude_paths": [
+        "**/.claude/**"
+      ]
+    },
+    {
+      "rule_name": "trifecta_executor_data_stub",
+      "reminder": "Executor: reach an app's data supervisor through appData(env, app) in workerd-entry.ts, never env.DATA.getByName, which reaches a different object without the app's data (U1, executor#150).",
+      "substrings": [
+        "env.DATA.getByName("
+      ],
+      "paths": [
+        "**/apps/hosted/**"
+      ]
+    },
+    {
+      "rule_name": "trifecta_lookout_markdown",
+      "reminder": "Lookout rule 6: Webex messages go out as text, never markdown, so nothing a service reported can format them.",
+      "regex": "\\bmarkdown\\s*:",
+      "paths": [
+        "**/lookout/src/**"
+      ]
+    }
+  ]
+}
