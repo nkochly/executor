@@ -32,9 +32,11 @@ same reset through ae95dcc1 (2026-11-29).
   neither has reached the facet. The reset's checks run 10 s later, with the read in the facet.
   The read must not be sent again. It is a read because a write arms the supervisor's alarm, and
   the alarm's request would hold the reset off and hide the gap.
-  `app-data-reset-evaluated.spec.ts` holds a reset's input for one second; the first listing of
-  app A's tools, sent as B's call starts A's reset, reads A's kept listing during the hold, inside
-  the host's 2 s read limit, and must be answered.
+  `app-data-reset-evaluated.spec.ts` holds a reset's input for five seconds. The first listing of
+  app A's tools, sent as B's call starts A's reset, evaluates A's tools and writes the result to
+  A's supervisor during the hold; the write must be kept. Its read of a kept result meets the hold
+  too, but the listing's evaluation outruns the held read and ends it, so only the write shows
+  the gap.
 
 ## Consequences
 

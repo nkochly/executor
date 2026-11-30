@@ -1,6 +1,6 @@
 import { expect, layer } from "@effect/vitest";
 import { Effect, Redacted, Schedule, Schema } from "effect";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Api, body, type Session } from "../support/api.ts";
 import { appsManifest } from "../support/apps-release.ts";
 import { TestLive, withCase } from "../support/case.ts";
@@ -76,29 +76,21 @@ layer(TestLive, { excludeTestServices: true })("App data reset evaluated", (it) 
 
           yield* count(a);
           yield* count(b);
-          const traceId = randomBytes(16).toString("hex");
-          const listed = yield* api.request(agent, "GET", `/v1/tools/index?app=${a}`, undefined, {
-            traceparent: `00-${traceId}-${randomBytes(8).toString("hex")}-01`,
-          });
+          const listed = yield* api.request(agent, "GET", `/v1/tools/index?app=${a}`);
           expect(listed.status, JSON.stringify(listed.body).slice(0, 600)).toBe(200);
-          const reads = yield* telemetry.query(traceId).pipe(
-            Effect.map((found) =>
-              found.data
-                .map(({ span }) => span)
-                .filter((span) => span.operationName === "storage.evaluated.read"),
-            ),
-            Effect.flatMap((spans) =>
-              spans.length > 0 ? Effect.succeed(spans) : Effect.fail("No read reported yet"),
-            ),
-            Effect.retry({ schedule: Schedule.spaced("500 millis"), times: 40 }),
-          );
-          yield* Effect.logInfo(
-            `APP_DATA_RESET_EVALUATED ${JSON.stringify(reads.map((span) => span.tags))}`,
-          );
+          const writes = yield* telemetry
+            .spans("storage.evaluated.write", { "executor.app.id": a })
+            .pipe(
+              Effect.flatMap((spans) =>
+                spans.length > 0 ? Effect.succeed(spans) : Effect.fail("No write reported yet"),
+              ),
+              Effect.retry({ schedule: Schedule.spaced("500 millis"), times: 40 }),
+            );
+          yield* Effect.logInfo(`APP_DATA_RESET_EVALUATED ${JSON.stringify(writes)}`);
           expect(
-            reads.map((span) => span.tags["storage.evaluated.found"]),
-            "the listing's read of A's kept listing was answered, and nothing was kept yet",
-          ).toEqual(["false"]);
+            writes.map((tags) => tags["storage.evaluated.kept"]),
+            "A's evaluated listing was kept",
+          ).toEqual(["true"]);
         }),
       ),
     { timeout: 120_000 },

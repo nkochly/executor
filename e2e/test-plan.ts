@@ -528,10 +528,10 @@ export const scenarios = plan({
   appDataResetResendsEvaluated: {
     file: "app-data-reset-evaluated.spec.ts",
     title:
-      "a read of an app's kept listing that meets its data supervisor resetting is sent once more and answered",
+      "an app's evaluated listing written to its data supervisor as it resets is sent once more and kept",
     serverEnvironment: {
       EXECUTOR_APP_WORKERS: "1",
-      EXECUTOR_TEST_SUPERVISOR_RESET_HOLD_MS: "1000",
+      EXECUTOR_TEST_SUPERVISOR_RESET_HOLD_MS: "5000",
     },
     targets: {
       local: scheduled,
