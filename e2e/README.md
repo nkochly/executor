@@ -891,10 +891,12 @@ with emulated providers, on loopback Cloud and `test-e2e-` stages); any other ru
   the server instead of being ignored.
 - `EXECUTOR_TEST_WORKFLOW_ENGINE_FAULTS`: workflow engine call faults
   (`packages/sdk/src/contracts/engine-faults.ts`).
-- `EXECUTOR_TEST_SUPERVISOR_RESET_DELAY_MS`, `EXECUTOR_TEST_SUPERVISOR_RESET_HOLD_MS` and
-  `EXECUTOR_TEST_SUPERVISOR_REPLY_DELAY_MS`: delays that make a data supervisor's reset meet other
-  work on purpose. The first waits before the reset's checks with its input open, the second holds
-  its input after them, and the third holds a call's reply after the call has left the facet
+- `EXECUTOR_TEST_SUPERVISOR_RESET_DELAY_MS`, `EXECUTOR_TEST_SUPERVISOR_RESET_HOLD_MS`,
+  `EXECUTOR_TEST_SUPERVISOR_REPLY_DELAY_MS` and `EXECUTOR_TEST_SUPERVISOR_START_DELAY_MS`: delays
+  that make a data supervisor's reset meet other work on purpose. The first waits before the
+  reset's checks with its input open, the second holds its input after them, the third holds a
+  call's reply after the call has left the facet, and the fourth holds a call after its supervisor
+  received it, before it reaches the facet
   (`packages/sdk/src/implementation/workerd-apps.ts`; the `app-data-reset-*` scenarios).
 
 The first-launch key scenarios also run against an installed entry:

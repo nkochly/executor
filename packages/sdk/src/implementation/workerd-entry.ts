@@ -153,6 +153,7 @@ interface Environment {
     readonly resetDelayMs?: number;
     readonly resetHoldMs?: number;
     readonly replyDelayMs?: number;
+    readonly startDelayMs?: number;
   } | null;
   /** E2E runs only: engine call faults (`engine-faults.ts`); otherwise null. */
   readonly WORKFLOW_ENGINE_FAULTS?: EngineFaultList | null;
@@ -537,6 +538,9 @@ export class AppDataSupervisor extends DurableObject<Environment> {
     controls: Callback | null,
   ) {
     this.#received += 1;
+    // E2E runs only: hold the call after it was received, before it reaches the facet.
+    const start = this.env.SUPERVISOR_FAULTS?.startDelayMs;
+    if (start !== undefined) await sleep(start);
     const result = Effect.runPromise(
       (await this.#supervisor).invoke(input, load, elicit, controls),
     );

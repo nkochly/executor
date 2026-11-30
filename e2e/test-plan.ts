@@ -581,6 +581,21 @@ export const scenarios = plan({
       cloud: na("Cloudflare unloads Cloud's app Workers itself."),
     },
   },
+  appDataResetKeepsEarlierSelection: {
+    file: "app-data-reset-selections.spec.ts",
+    title:
+      "a call that reached its data supervisor before another account selection's unload began is not cut off by that unload's reset",
+    serverEnvironment: {
+      EXECUTOR_APP_WORKERS: "2",
+      EXECUTOR_TEST_SUPERVISOR_RESET_DELAY_MS: "10000",
+      EXECUTOR_TEST_SUPERVISOR_START_DELAY_MS: "8000",
+    },
+    targets: {
+      local: scheduled,
+      "self-host": na("Local runs the same apps runtime and data supervisor."),
+      cloud: na("Cloudflare unloads Cloud's app Workers itself."),
+    },
+  },
   keptListingsAfterRestart: {
     fixtures: "actors",
     file: "kept-listings.spec.ts",
