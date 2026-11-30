@@ -36,6 +36,15 @@ One client (`packages/fumadb-effect/src/implementation/sqlite.ts`, `sqlite-nativ
   id broke MCP discovery and the resource directory once an organization reached about 100 apps,
   and linking a 101st account to one account slot. The many apps scenario
   (`e2e/tests/many-apps-discovery.spec.ts`, 105 apps and 105 accounts) runs in the same job.
+- The hosted server has one way to read by a list of ids: `inValues`. The lint rule
+  `executor/sqlite-bound-list` (`scripts/oxlint-plugin.ts`) refuses `sql.in` under
+  `apps/hosted/server/src`, so a new read cannot bind one value per id. Groups, group sharing,
+  connection bundles and the tool call log's run counts broke this way past 100 groups, members,
+  apps or runs on one page; the many groups and many runs scenarios
+  (`e2e/tests/many-groups-and-runs.spec.ts`) run in the same job. The SDK's tool search store
+  instead splits its lists into groups of `sqliteMaxParameters`. A multi-row insert binds every
+  column of every row, so a group's member rows go in chunks of `maxParameters`; the lint rule
+  does not see inserts.
 - Booleans bind as 0 or 1, dates as epoch milliseconds (FumaDB's SQLite temporal encoding),
   undefined as null.
 - A Durable Object reports only a failure's message, and node:sqlite its own code; both name

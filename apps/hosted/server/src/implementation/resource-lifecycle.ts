@@ -372,7 +372,8 @@ export const hostedResourceLifecycle = Effect.gen(function* () {
               : sql`(select coalesce(json_agg(json_build_object('requirement', l.requirement,
                     'id', a.id)), '[]'::json)::text
                   from ${usableAppLinks(sql, [app.id])}
-                    and ${sql.in(
+                    and ${inValues(
+                      sql,
                       "l.account",
                       uses.map((use) => use.account.id),
                     )})`;
@@ -493,7 +494,8 @@ export const hostedResourceLifecycle = Effect.gen(function* () {
               : sql`(select coalesce(json_agg(a.id), '[]'::json)::text from executor_accounts a
                   join hosted_account_access p on p.account_id = a.id
                     and a.owner = 'organization:' || p.organization_id
-                  where ${sql.in(
+                  where ${inValues(
+                    sql,
                     "a.id",
                     uses.map((use) => use.account.id),
                   )} and a.owner = ${app.owner}
@@ -687,11 +689,11 @@ export const hostedResourceLifecycle = Effect.gen(function* () {
             readonly creator_id: string | null;
             readonly audience: "private" | "groups" | "everyone";
           }>`select client_id, creator_id, audience from hosted_oauth_client_access
-          where organization_id = ${organization} and ${sql.in("client_id", ids)}
+          where organization_id = ${organization} and ${inValues(sql, "client_id", ids)}
           order by client_id for update`;
           const groups = (yield* sql<{ readonly group_id: string }>`select distinct group_id
           from hosted_oauth_client_groups
-          where organization_id = ${organization} and ${sql.in("client_id", ids)}`).map(
+          where organization_id = ${organization} and ${inValues(sql, "client_id", ids)}`).map(
             (row) => row.group_id,
           );
           // Clients without a record are usable by nobody, so they add nobody.

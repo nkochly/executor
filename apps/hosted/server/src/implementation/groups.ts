@@ -1,6 +1,7 @@
 /** Group writes commit metadata and memberships together, after locking current authority. */
 import { Array as Arr, Effect, Schema } from "effect";
 import { SqlClient, SqlError } from "effect/sql";
+import { inValues, maxParameters } from "fumadb-effect/dialect";
 import { HttpApiBuilder } from "effect/http-api";
 import { HostedApi } from "../contracts/api.ts";
 import {
@@ -98,12 +99,12 @@ const listGroups = Effect.gen(function* () {
     order by lower(g.name), g.id`.pipe(Effect.flatMap((rows) => decodeRows(StoredGroup, rows)));
   const groupIds = groups.map((group) => group.id);
   const memberships =
-    yield* sql`select gm.group_id as "group", gm.member_id as member from hosted_group_members gm join hosted_groups g on g.id = gm.group_id join member m on m.id = gm.member_id where g.organization_id = ${access.organization} and m."organizationId" = ${access.organization} and ${sql.in("g.id", groupIds)} order by gm.member_id`.pipe(
+    yield* sql`select gm.group_id as "group", gm.member_id as member from hosted_group_members gm join hosted_groups g on g.id = gm.group_id join member m on m.id = gm.member_id where g.organization_id = ${access.organization} and m."organizationId" = ${access.organization} and ${inValues(sql, "g.id", groupIds)} order by gm.member_id`.pipe(
       Effect.flatMap((rows) => decodeRows(Membership, rows)),
     );
   const members =
     yield* sql`select m.id, m."userId", u.name, u.email, u.image from member m join "user" u on u.id = m."userId" where m."organizationId" = ${access.organization}
-    and (${access.role !== "member"} or exists (select 1 from hosted_group_members gm where gm.member_id = m.id and ${sql.in("gm.group_id", groupIds)}))
+    and (${access.role !== "member"} or exists (select 1 from hosted_group_members gm where gm.member_id = m.id and ${inValues(sql, "gm.group_id", groupIds)}))
     order by lower(u.name), m.id`.pipe(Effect.flatMap((rows) => decodeRows(GroupMember, rows)));
   return {
     groups: groups.map((group) => ({
@@ -129,7 +130,7 @@ const saveGroup = (
     // Membership row locks and foreign keys prevent deletion between validation and insert.
     if (input.memberIds.length > 0) {
       const members =
-        yield* sql`select id from member where "organizationId" = ${organization} and ${sql.in("id", input.memberIds)} for key share`;
+        yield* sql`select id from member where "organizationId" = ${organization} and ${inValues(sql, "id", input.memberIds)} for key share`;
       if (members.length !== input.memberIds.length)
         return yield* new GroupConflict({ reason: "members_changed" });
     }
@@ -141,8 +142,9 @@ const saveGroup = (
     if (group === undefined) return yield* new GroupNotFound();
     yield* sql`delete from hosted_group_members where group_id = ${group.id}`;
     const members = input.memberIds.map((member) => ({ group_id: group.id, member_id: member }));
-    if (Arr.isArrayNonEmpty(members))
-      yield* sql`insert into hosted_group_members ${sql.insert(members)}`;
+    for (const rows of Arr.chunksOf(members, Math.floor(maxParameters(sql) / 2)))
+      if (Arr.isArrayNonEmpty(rows))
+        yield* sql`insert into hosted_group_members ${sql.insert(rows)}`;
     return { ...group, memberIds: input.memberIds } satisfies Group;
   });
 const removeGroup = (id: GroupId, revision: typeof GroupRevision.Type) =>

@@ -1,7 +1,7 @@
 /** Tombstone storage: one row hides an organization from the moment removal is accepted. */
 import { Effect, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
-import { now } from "fumadb-effect/dialect";
+import { inValues, now } from "fumadb-effect/dialect";
 import type { OrganizationId } from "../contracts/organization.ts";
 import {
   OrganizationRemovalRecord,
@@ -56,7 +56,7 @@ export const makeOrganizationRemovals = (
         : database.pipe(
             Effect.flatMap(
               (sql) =>
-                sql`select organization_id from hosted_organization_removal where ${sql.in("organization_id", organizations)}`,
+                sql`select organization_id from hosted_organization_removal where ${inValues(sql, "organization_id", organizations)}`,
             ),
             Effect.mapError(unavailable),
             Effect.flatMap((rows) =>
