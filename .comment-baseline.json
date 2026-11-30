@@ -65,6 +65,8 @@
     "e2e/cloudflare-storage.config.ts",
     "e2e/support/localhost-names.ts",
     "e2e/support/skills-mcp-fixture.ts",
+    "e2e/tests/app-data-reset-early-call.spec.ts",
+    "e2e/tests/app-data-reset-evaluated.spec.ts",
     "e2e/tests/cloudflare-account-reconnects.spec.ts",
     "e2e/tests/cloudflare-app-builds.spec.ts",
     "e2e/tests/cloudflare-isolated-program.spec.ts",

@@ -64,6 +64,9 @@ import { EngineFaults } from "../contracts/engine-faults.ts";
  *   waits for its object's output gate, so a reset can meet a call that already ran.
  * - `resetHoldMs`: after its checks, the reset holds its input this long before it resets, so a
  *   request sent then is accepted but cannot start, and the reset meets it.
+ * - `startDelayMs`: a call waits this long after its supervisor received it before it goes on to
+ *   the facet, as a call that arrived just before an unload began may not have reached the facet
+ *   when that unload runs.
  */
 const supervisorFaults = Effect.gen(function* () {
   const environment = yield* Config.option(Config.String("EXECUTOR_ENVIRONMENT"));
@@ -76,6 +79,7 @@ const supervisorFaults = Effect.gen(function* () {
     resetDelayMs: yield* delay("EXECUTOR_TEST_SUPERVISOR_RESET_DELAY_MS"),
     resetHoldMs: yield* delay("EXECUTOR_TEST_SUPERVISOR_RESET_HOLD_MS"),
     replyDelayMs: yield* delay("EXECUTOR_TEST_SUPERVISOR_REPLY_DELAY_MS"),
+    startDelayMs: yield* delay("EXECUTOR_TEST_SUPERVISOR_START_DELAY_MS"),
   };
   return Object.values(faults).some((value) => value !== undefined) ? faults : null;
 });
