@@ -489,8 +489,36 @@ export class AppDataSupervisor extends DurableObject<Environment> {
    */
   #received = 0;
   /**
+   * Requests this instance has received and not yet answered. A request that arrived before an
+   * unload began can still be on its way to the facet when that unload runs, and then be in the
+   * facet, or waiting on its reply, at the reset. A call another isolate's runner sent is not held
+   * by this isolate's app Worker limit at all. The reset waits for none of them: it does not go
+   * ahead while any is unanswered.
+   */
+  #answering = 0;
+  /** Count one request this instance received until it is answered. */
+  async #answer<A>(request: () => Promise<A>): Promise<A> {
+    this.#received += 1;
+    this.#answering += 1;
+    try {
+      return await request();
+    } finally {
+      this.#answering -= 1;
+    }
+  }
+  /**
+   * Whether nothing can be lost by resetting now: no request has arrived since the unload began,
+   * every request is answered, and no page's change socket is open, which would close with the
+   * instance.
+   */
+  #idleSince(seen: number) {
+    return (
+      this.#received === seen && this.#answering === 0 && this.ctx.getWebSockets().length === 0
+    );
+  }
+  /**
    * Reset this instance once the app Worker limit has unloaded its facet, when it has received no
-   * request since that unload began and holds no page's socket. workerd frees an unloaded facet's Worker, and that
+   * request since that unload began, has answered every request and holds no page's socket. workerd frees an unloaded facet's Worker, and that
    * Worker's memory, only when it later drops the object that loaded it. Apps called in quick
    * succession outrun that, so without the reset a burst of apps with a database runs the process
    * out of memory. The reset runs after the unload's reply, which the unload sends only once every
@@ -503,11 +531,10 @@ export class AppDataSupervisor extends DurableObject<Environment> {
     setTimeout(async () => {
       // E2E runs only: wait with the input open, so other work can be running at the checks.
       if (faults?.resetDelayMs !== undefined) await sleep(faults.resetDelayMs);
-      // A request that arrived since this unload began may be running, or have run and still
-      // await its reply. A call running when the unload began made it answer false.
-      if (this.#received !== seen) return;
-      // A page's change socket would close with the instance.
-      if (this.ctx.getWebSockets().length > 0) return;
+      if (!this.#idleSince(seen)) return;
+      // An answered request's reply still waits on the output gate until its writes are stored.
+      await this.ctx.storage.sync();
+      if (!this.#idleSince(seen)) return;
       // E2E runs only: hold the input, so a request sent now is accepted but cannot start. The
       // reset follows in the same continuation, before any held request can take the input.
       if (faults?.resetHoldMs !== undefined)
@@ -531,44 +558,44 @@ export class AppDataSupervisor extends DurableObject<Environment> {
       ),
     );
   }
-  async invoke(
+  invoke(
     input: typeof FacetInvocation.Type,
     load: () => Promise<typeof FacetBundle.Type>,
     elicit: Callback | null,
     controls: Callback | null,
   ) {
-    this.#received += 1;
-    // E2E runs only: hold the call after it was received, before it reaches the facet.
-    const start = this.env.SUPERVISOR_FAULTS?.startDelayMs;
-    if (start !== undefined) await sleep(start);
-    const result = Effect.runPromise(
-      (await this.#supervisor).invoke(input, load, elicit, controls),
+    return this.#answer(async () => {
+      // E2E runs only: hold the call after it was received, before it reaches the facet.
+      const start = this.env.SUPERVISOR_FAULTS?.startDelayMs;
+      if (start !== undefined) await sleep(start);
+      const result = Effect.runPromise(
+        (await this.#supervisor).invoke(input, load, elicit, controls),
+      );
+      // The supervisor owns rollback even if the original RPC caller disconnects.
+      this.ctx.waitUntil(
+        result.then(
+          () => undefined,
+          () => undefined,
+        ),
+      );
+      // E2E runs only: hold the reply after the call has left the facet.
+      const delay = this.env.SUPERVISOR_FAULTS?.replyDelayMs;
+      if (delay === undefined) return result;
+      const value = await result;
+      await sleep(delay);
+      return value;
+    });
+  }
+  cache(namespace: string, command: unknown) {
+    return this.#answer(async () =>
+      Effect.runPromise((await this.#supervisor).cache(namespace, command)),
     );
-    // The supervisor owns rollback even if the original RPC caller disconnects.
-    this.ctx.waitUntil(
-      result.then(
-        () => undefined,
-        () => undefined,
-      ),
-    );
-    // E2E runs only: hold the reply after the call has left the facet.
-    const delay = this.env.SUPERVISOR_FAULTS?.replyDelayMs;
-    if (delay === undefined) return result;
-    const value = await result;
-    await sleep(delay);
-    return value;
   }
-  async cache(namespace: string, command: unknown) {
-    this.#received += 1;
-    return Effect.runPromise((await this.#supervisor).cache(namespace, command));
+  evaluated(command: unknown) {
+    return this.#answer(async () => Effect.runPromise((await this.#supervisor).evaluated(command)));
   }
-  async evaluated(command: unknown) {
-    this.#received += 1;
-    return Effect.runPromise((await this.#supervisor).evaluated(command));
-  }
-  async cancel(id: string) {
-    this.#received += 1;
-    return Effect.runPromise((await this.#supervisor).cancel(id));
+  cancel(id: string) {
+    return this.#answer(async () => Effect.runPromise((await this.#supervisor).cancel(id)));
   }
   async unload(identity: string) {
     const seen = this.#received;
@@ -576,20 +603,20 @@ export class AppDataSupervisor extends DurableObject<Environment> {
     if (unloaded) this.#resetWhenIdle(seen);
     return unloaded;
   }
-  async alarm() {
-    this.#received += 1;
-    return Effect.runPromise((await this.#supervisor).recover);
+  alarm() {
+    return this.#answer(async () => Effect.runPromise((await this.#supervisor).recover));
   }
-  async fetch(): Promise<Response> {
-    this.#received += 1;
-    const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1]);
-    await Effect.runPromise((await this.#supervisor).initial(pair[1]));
-    const responseOptions: ResponseInit & { readonly webSocket: NativeWebSocket } = {
-      status: 101,
-      webSocket: pair[0],
-    };
-    return new Response(null, responseOptions);
+  fetch(): Promise<Response> {
+    return this.#answer(async () => {
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1]);
+      await Effect.runPromise((await this.#supervisor).initial(pair[1]));
+      const responseOptions: ResponseInit & { readonly webSocket: NativeWebSocket } = {
+        status: 101,
+        webSocket: pair[0],
+      };
+      return new Response(null, responseOptions);
+    });
   }
   webSocketMessage() {}
   webSocketClose(socket: NativeWebSocket) {
