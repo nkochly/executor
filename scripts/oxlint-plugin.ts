@@ -546,6 +546,36 @@ const exportableSchemaPattern = defineRule({
   }),
 });
 
+const sqliteBoundList = defineRule({
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Bind an id list as one value, so a SQLite statement stays under 100 values.",
+    },
+    messages: {
+      perValue:
+        "sql.in binds one value per id, and a statement on Durable Object SQLite binds at most 100. Use inValues(sql, column, ids) from fumadb-effect/dialect: it binds the whole list as one value on SQLite.",
+    },
+  },
+  create: (context) => ({
+    CallExpression(node) {
+      const callee = node.callee;
+      if (
+        callee.type === "MemberExpression" &&
+        !callee.computed &&
+        callee.property.type === "Identifier" &&
+        callee.property.name === "in" &&
+        ((callee.object.type === "Identifier" && callee.object.name === "sql") ||
+          (callee.object.type === "MemberExpression" &&
+            !callee.object.computed &&
+            callee.object.property.type === "Identifier" &&
+            callee.object.property.name === "sql"))
+      )
+        context.report({ node, messageId: "perValue" });
+    },
+  }),
+});
+
 export default definePlugin({
   meta: { name: "executor" },
   rules: {
@@ -556,5 +586,6 @@ export default definePlugin({
     "account-middleware-through-helper": accountMiddlewareThroughHelper,
     "exportable-schema-pattern": exportableSchemaPattern,
     "authored-code-through-adapter": authoredCodeThroughAdapter,
+    "sqlite-bound-list": sqliteBoundList,
   },
 });

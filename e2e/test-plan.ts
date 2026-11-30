@@ -7089,6 +7089,27 @@ export const scenarios = plan({
       local: na("Local has no hosted organization policies."),
     },
   },
+  manyGroupsOnSqlite: {
+    fixtures: "actors",
+    file: "many-groups-and-runs.spec.ts",
+    title:
+      "Groups, group sharing and connection bundles serve more groups, members and apps than one SQLite statement binds",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("The 100-value statement limit is SQLite's; the self-host SQLite run covers it."),
+      local: na("Local has no hosted organization groups."),
+    },
+  },
+  manyRunsOnSqlite: {
+    fixtures: "actors",
+    file: "many-groups-and-runs.spec.ts",
+    title: "The tool call log pages more runs than one SQLite statement binds",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("The 100-value statement limit is SQLite's; the self-host SQLite run covers it."),
+      local: na("Local has no hosted tool call log."),
+    },
+  },
   toolCallStatements: {
     fixtures: "actors",
     file: "tool-call-statements.spec.ts",
