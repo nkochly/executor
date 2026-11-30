@@ -23,9 +23,18 @@ same reset through ae95dcc1 (2026-11-29).
 - `/evaluated` goes through `toSupervisor` like the host's other requests. A cancel and an unload
   are not sent again: the cancel's call has ended, and the unload that started a reset left no
   facet loaded, so another unload would find nothing to unload on the next instance.
-- `app-data-reset-selections.spec.ts` and `app-data-reset-resend.spec.ts` hold both, with the
-  e2e-only `EXECUTOR_TEST_SUPERVISOR_START_DELAY_MS`, which holds a call between its arrival and
-  the facet.
+- Two fork-owned scenarios hold both; upstream's reset scenarios stay as upstream wrote them.
+  `app-data-reset-early-call.spec.ts` runs with an app Worker limit of two and the e2e-only
+  `EXECUTOR_TEST_SUPERVISOR_START_DELAY_MS`, which holds each call 8 s between its arrival and
+  the facet. Selection 1's write leaves its facet the supervisor's last. Linking selection 2
+  sends its webhook setup to the supervisor, and selection 2's slow read follows at once; both
+  are held, so another app's call then makes the limit unload selection 1's data Worker while
+  neither has reached the facet. The reset's checks run 10 s later, with the read in the facet.
+  The read must not be sent again. It is a read because a write arms the supervisor's alarm, and
+  the alarm's request would hold the reset off and hide the gap.
+  `app-data-reset-evaluated.spec.ts` holds a reset's input for one second; the first listing of
+  app A's tools, sent as B's call starts A's reset, reads A's kept listing during the hold, inside
+  the host's 2 s read limit, and must be answered.
 
 ## Consequences
 

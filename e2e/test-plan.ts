@@ -526,7 +526,7 @@ export const scenarios = plan({
     },
   },
   appDataResetResendsEvaluated: {
-    file: "app-data-reset-resend.spec.ts",
+    file: "app-data-reset-evaluated.spec.ts",
     title:
       "a read of an app's kept listing that meets its data supervisor resetting is sent once more and answered",
     serverEnvironment: {
@@ -596,7 +596,7 @@ export const scenarios = plan({
     },
   },
   appDataResetKeepsEarlierSelection: {
-    file: "app-data-reset-selections.spec.ts",
+    file: "app-data-reset-early-call.spec.ts",
     title:
       "a call that reached its data supervisor before another account selection's unload began is not cut off by that unload's reset",
     serverEnvironment: {

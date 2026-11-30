@@ -9,7 +9,7 @@
 import { expect, layer } from "@effect/vitest";
 import { Effect, Redacted, Schedule, Schema, Stream } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Api, body, type Session } from "../support/api.ts";
 import { appsManifest } from "../support/apps-release.ts";
 import { TestLive, withCase } from "../support/case.ts";
@@ -39,51 +39,6 @@ const migration = {
 const Deployed = Schema.Struct({ app: Schema.Struct({ id: Schema.String }) });
 const Counted = Schema.Struct({ status: Schema.Literal("completed"), value: Schema.Number });
 
-/** Apps A and B with a database, and calls to them as the scenario's agent. */
-const twoApps = Effect.gen(function* () {
-  const api = yield* Api;
-  const target = yield* Target;
-  const session = yield* api.session();
-  const bearer = `Bearer ${Redacted.value(target.apiKey)}`;
-  const agent: Session = {
-    ...session,
-    send: (method, path, data, headers = {}) => {
-      const { origin: _origin, ...rest } = headers;
-      return session.send(method, path, data, { ...rest, authorization: bearer });
-    },
-  };
-  const run = randomUUID().slice(0, 6);
-  const deploy = (name: string) =>
-    Effect.flatMap(
-      api.request(agent, "POST", "/v1/apps/deploy", {
-        owner: "local",
-        name: `Resend ${run} ${name}`,
-        files: [{ path: "index.ts", content: source }, appsManifest, migration],
-      }),
-      (response) => {
-        expect(response.status, JSON.stringify(response.body).slice(0, 800)).toBe(200);
-        return Effect.map(body(Deployed, response), (deployed) => deployed.app.id);
-      },
-    );
-  const a = yield* deploy("a");
-  const b = yield* deploy("b");
-  for (const app of [a, b])
-    yield* Effect.addFinalizer(() =>
-      api.request(agent, "DELETE", `/v1/apps/${app}`).pipe(Effect.ignore),
-    );
-  const call = (app: string, tool: string, kind: "query" | "mutation") =>
-    Effect.flatMap(
-      api.request(agent, "POST", "/v1/tools/call", { app, tool, kind, input: {} }),
-      (response) => {
-        expect(response.status, `${tool}: ${JSON.stringify(response.body).slice(0, 400)}`).toBe(
-          200,
-        );
-        return Effect.map(body(Counted, response), (counted) => counted.value);
-      },
-    );
-  return { api, agent, a, b, call, bearer, origin: target.metadata.origin };
-});
-
 layer(TestLive, { excludeTestServices: true })("App data reset resend", (it) => {
   it.effect(
     scenarios.appDataResetResend.title,
@@ -91,9 +46,49 @@ layer(TestLive, { excludeTestServices: true })("App data reset resend", (it) => 
       withCase(
         context,
         Effect.gen(function* () {
+          const api = yield* Api;
+          const target = yield* Target;
           const telemetry = yield* Telemetry;
           const http = yield* HttpClient.HttpClient;
-          const { api, agent, a, b, call, bearer, origin } = yield* twoApps;
+          const session = yield* api.session();
+          const bearer = `Bearer ${Redacted.value(target.apiKey)}`;
+          const agent: Session = {
+            ...session,
+            send: (method, path, data, headers = {}) => {
+              const { origin: _origin, ...rest } = headers;
+              return session.send(method, path, data, { ...rest, authorization: bearer });
+            },
+          };
+          const run = randomUUID().slice(0, 6);
+          const deploy = (name: string) =>
+            Effect.flatMap(
+              api.request(agent, "POST", "/v1/apps/deploy", {
+                owner: "local",
+                name: `Resend ${run} ${name}`,
+                files: [{ path: "index.ts", content: source }, appsManifest, migration],
+              }),
+              (response) => {
+                expect(response.status, JSON.stringify(response.body).slice(0, 800)).toBe(200);
+                return Effect.map(body(Deployed, response), (deployed) => deployed.app.id);
+              },
+            );
+          const a = yield* deploy("a");
+          const b = yield* deploy("b");
+          for (const app of [a, b])
+            yield* Effect.addFinalizer(() =>
+              api.request(agent, "DELETE", `/v1/apps/${app}`).pipe(Effect.ignore),
+            );
+          const call = (app: string, tool: string, kind: "query" | "mutation") =>
+            Effect.flatMap(
+              api.request(agent, "POST", "/v1/tools/call", { app, tool, kind, input: {} }),
+              (response) => {
+                expect(
+                  response.status,
+                  `${tool}: ${JSON.stringify(response.body).slice(0, 400)}`,
+                ).toBe(200);
+                return Effect.map(body(Counted, response), (counted) => counted.value);
+              },
+            );
           const resentSpans = telemetry.spans("runtime.workerd.call", {
             "executor.app.id": a,
             "executor.runtime.resent": "true",
@@ -116,7 +111,9 @@ layer(TestLive, { excludeTestServices: true })("App data reset resend", (it) => 
           // 2. A change subscription opened during A's held reset still delivers A's changes.
           yield* call(b, "count", "query");
           const values: Array<number> = [];
-          const request = HttpClientRequest.post(`${origin}/v1/app-data/subscribe`).pipe(
+          const request = HttpClientRequest.post(
+            `${target.metadata.origin}/v1/app-data/subscribe`,
+          ).pipe(
             HttpClientRequest.setHeader("authorization", bearer),
             HttpClientRequest.bodyJsonUnsafe({ app: a, name: "count", input: {} }),
           );
@@ -158,56 +155,5 @@ layer(TestLive, { excludeTestServices: true })("App data reset resend", (it) => 
         }),
       ),
     { timeout: 180_000 },
-  );
-
-  it.effect(
-    scenarios.appDataResetResendsEvaluated.title,
-    (context) =>
-      withCase(
-        context,
-        Effect.gen(function* () {
-          const telemetry = yield* Telemetry;
-          const { api, agent, a, b, call } = yield* twoApps;
-          const list = (traceId: string) =>
-            Effect.flatMap(
-              api.request(agent, "GET", `/v1/tools/index?app=${a}`, undefined, {
-                traceparent: `00-${traceId}-${randomBytes(8).toString("hex")}-01`,
-              }),
-              (response) =>
-                Effect.sync(() =>
-                  expect(response.status, JSON.stringify(response.body).slice(0, 600)).toBe(200),
-                ),
-            );
-          const reads = (traceId: string) =>
-            telemetry.query(traceId).pipe(
-              Effect.map((found) =>
-                found.data
-                  .map(({ span }) => span)
-                  .filter((span) => span.operationName === "storage.evaluated.read"),
-              ),
-              Effect.flatMap((spans) =>
-                spans.length > 0 ? Effect.succeed(spans) : Effect.fail("No read reported yet"),
-              ),
-              Effect.retry({ schedule: Schedule.spaced("500 millis"), times: 40 }),
-            );
-
-          // A's facet loads, and B's call unloads it and starts A's reset, held for a second.
-          // Listing A's tools for the first time reads the listing A's data supervisor keeps for
-          // its build, and that read reaches the supervisor during the hold.
-          yield* call(a, "count", "query");
-          yield* call(b, "count", "query");
-          const traceId = randomBytes(16).toString("hex");
-          yield* list(traceId);
-          const read = yield* reads(traceId);
-          yield* Effect.logInfo(
-            `APP_DATA_RESET_RESENDS_EVALUATED ${JSON.stringify(read.map((span) => span.tags))}`,
-          );
-          expect(
-            read.map((span) => span.tags["storage.evaluated.found"]),
-            "the listing's read was answered: nothing was kept for the build yet",
-          ).toEqual(["false"]);
-        }),
-      ),
-    { timeout: 120_000 },
   );
 });
