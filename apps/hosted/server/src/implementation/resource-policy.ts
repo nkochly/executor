@@ -118,7 +118,7 @@ export const applicationAccesses = (apps: readonly AppId[], actor: ResourceAutho
     exists(select 1 from hosted_app_groups g join hosted_group_members m on m.group_id = g.group_id
       where g.app_id = p.id and m.member_id = ${actor.member}) as granted
     from hosted_app_access p
-    where ${sql.in("p.id", apps)} and p.organization_id = ${actor.organization}`;
+    where ${inValues(sql, "p.id", apps)} and p.organization_id = ${actor.organization}`;
     const policies = yield* Schema.decodeUnknownEffect(Schema.Array(AppPolicy))(rows);
     return policies.map((found) => appAccessOf(found, actor));
   }).pipe(
@@ -166,7 +166,7 @@ export const resourceAuthorityForApps = (
     exists(select 1 from hosted_app_groups g join hosted_group_members gm on gm.group_id = g.group_id
       where g.app_id = p.id and gm.member_id = m.id) as granted
     from member m
-    left join hosted_app_access p on ${sql.in("p.id", apps)} and p.organization_id = m."organizationId"
+    left join hosted_app_access p on ${inValues(sql, "p.id", apps)} and p.organization_id = m."organizationId"
     where m."organizationId" = ${organization} and m."userId" = ${user}`;
     const found = yield* Schema.decodeUnknownEffect(Schema.Array(MemberAppPolicy))(rows);
     const row = found[0];
@@ -441,7 +441,7 @@ export const accountAccesses = (accounts: readonly AccountId[], actor: ResourceA
     exists(select 1 from hosted_account_groups g join hosted_group_members m on m.group_id = g.group_id
       where g.account_id = p.account_id and m.member_id = ${actor.member}) as granted
     from hosted_account_access p
-    where ${sql.in("p.account_id", accounts)} and p.organization_id = ${actor.organization}`;
+    where ${inValues(sql, "p.account_id", accounts)} and p.organization_id = ${actor.organization}`;
     const policies = yield* Schema.decodeUnknownEffect(Schema.Array(AccountPolicy))(rows);
     return yield* Effect.forEach(policies, (found) => accountAccessOf(found, actor));
   }).pipe(
@@ -467,7 +467,7 @@ export const oauthClientAccesses = (clients: readonly OAuthClientId[], actor: Re
     exists(select 1 from hosted_oauth_client_groups g join hosted_group_members m on m.group_id = g.group_id
       where g.client_id = p.client_id and m.member_id = ${actor.member}) as granted
     from hosted_oauth_client_access p
-    where ${sql.in("p.client_id", clients)} and p.organization_id = ${actor.organization}`;
+    where ${inValues(sql, "p.client_id", clients)} and p.organization_id = ${actor.organization}`;
     const policies = yield* Schema.decodeUnknownEffect(Schema.Array(OAuthClientPolicy))(rows);
     return policies.map((found) => {
       const audience: typeof AppAudience.Type =

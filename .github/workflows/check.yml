@@ -44,6 +44,7 @@ jobs:
       - run: bun run e2e:prepare
       - run: bun run e2e:self-host --test-name 'MCP execute over 7,000 tools'
       - run: bun run e2e:self-host --test-name 'MCP search reads every app'
+      - run: bun run e2e:self-host --test-name 'more apps and accounts than one SQLite statement binds'
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
