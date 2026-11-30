@@ -76,6 +76,7 @@
     "e2e/tests/connection-bundles.spec.ts",
     "e2e/tests/hosted-one-sign-in.spec.ts",
     "e2e/tests/many-apps-discovery.spec.ts",
+    "e2e/tests/many-groups-and-runs.spec.ts",
     "e2e/tests/mcp-caller-label.spec.ts",
     "e2e/tests/self-host-access-proxy.spec.ts",
     "e2e/tests/self-host-program-cap.spec.ts",
