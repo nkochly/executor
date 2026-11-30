@@ -92,8 +92,11 @@ copy. This repo's own rules sit outside this block.
   to its count in `.comment-baseline.json`, which only goes down. Directives,
   shebangs and license headers are exempt. `/delete-comment` clears a file.
 - **Review before merge.** Run a code review of the PR diff against this
-  repo's `REVIEW.md` (against these rules where it has none) and fix every
-  Important finding before merging.
+  repo's `REVIEW.md` (against these rules where it has none) and the
+  Trifecta security guidance (`.claude/claude-security-guidance.md`), and
+  fix every Important finding before merging. Run `/security-review` too
+  when the diff touches sign-in, Access, routes, secrets, a Durable Object
+  boundary or a workflow. `/security-scan` is a deep scan, on request only.
 - **Small rulings are the thread's.** Decide these without asking Nathan,
   take the option you would recommend, and say what you chose in your reply:
   a glossary edit that only makes an entry match code already shipped (a

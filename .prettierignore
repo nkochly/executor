@@ -1,5 +1,8 @@
 # synced-files:start
 # Copied byte for byte from their source repository, so never formatted here.
+/.claude/claude-security-guidance.md
+/.claude/security-patterns.json
+/.claude/skills/security-scan/SKILL.md
 /CLAUDE.md
 /GLOSSARY.md
 /scripts/check-glossary.mjs
