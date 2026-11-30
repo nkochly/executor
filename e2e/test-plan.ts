@@ -525,6 +525,20 @@ export const scenarios = plan({
       cloud: na("Cloudflare unloads Cloud's app Workers itself."),
     },
   },
+  appDataResetResendsEvaluated: {
+    file: "app-data-reset-resend.spec.ts",
+    title:
+      "a read of an app's kept listing that meets its data supervisor resetting is sent once more and answered",
+    serverEnvironment: {
+      EXECUTOR_APP_WORKERS: "1",
+      EXECUTOR_TEST_SUPERVISOR_RESET_HOLD_MS: "1000",
+    },
+    targets: {
+      local: scheduled,
+      "self-host": na("Local runs the same apps runtime and data supervisor."),
+      cloud: na("Cloudflare unloads Cloud's app Workers itself."),
+    },
+  },
   appDataResetKeepsPage: {
     file: "app-data-reset-idle.spec.ts",
     title:
