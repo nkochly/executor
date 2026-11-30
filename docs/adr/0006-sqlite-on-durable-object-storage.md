@@ -30,6 +30,12 @@ One client (`packages/fumadb-effect/src/implementation/sqlite.ts`, `sqlite-nativ
   `dialect.ts` is `in (select value from json_each(?))` on SQLite and `in (...)` on PostgreSQL. With
   one bound value per id, 33 apps would pass 100 values and every search would fall back to reading
   each app alone. The same job runs the search statements scenario on SQLite, with 17 apps.
+- Every other read over a caller's whole set binds its ids the same way: the app, account and
+  OAuth client policy reads in `resource-policy.ts` use `inValues`, and FumaDB's own `in` and
+  `not in` (`sql/where.ts`) send a list of strings as one JSON value on SQLite. One bound value per
+  id broke MCP discovery and the resource directory once an organization reached about 100 apps,
+  and linking a 101st account to one account slot. The many apps scenario
+  (`e2e/tests/many-apps-discovery.spec.ts`, 105 apps and 105 accounts) runs in the same job.
 - Booleans bind as 0 or 1, dates as epoch milliseconds (FumaDB's SQLite temporal encoding),
   undefined as null.
 - A Durable Object reports only a failure's message, and node:sqlite its own code; both name

@@ -110,7 +110,10 @@ const buildCompare = (
       return Result.map(
         Result.all(items.map((item) => serialize(item, column, provider))),
         (values) => {
-          const list = sql`(${sql.csv(values.map((item) => valueOrNull(sql, item ?? null)))})`;
+          const list =
+            provider === "sqlite" && values.every((item) => typeof item === "string")
+              ? sql`(select value from json_each(${JSON.stringify(values)}))`
+              : sql`(${sql.csv(values.map((item) => valueOrNull(sql, item ?? null)))})`;
           return operator === "in" ? sql`${left} IN ${list}` : sql`${left} NOT IN ${list}`;
         },
       );
