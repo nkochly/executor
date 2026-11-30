@@ -41,8 +41,12 @@ same reset through ae95dcc1 (2026-11-29).
 ## Consequences
 
 These lines differ from upstream's `workerd-entry.ts`; a port of upstream's supervisor keeps them
-until upstream has its own fix. A supervisor that always has a request in hand resets later, so
-its unloaded facet Worker's memory is freed later.
+until upstream has its own fix. A supervisor that has a request in hand at its reset's checks
+does not reset, and nothing checks again, as with upstream's request that arrives after the
+unload. workerd then frees the unloaded facet Worker when it drops the idle object: in a local
+run, the next call 13 s after the last answer started a new supervisor. So more resets are
+skipped than before, and a burst of apps that each keep a call in flight frees that memory only
+as their objects go idle.
 
 The app Worker limit's wait for an unload that never settles (`app-worker-residency.ts`, 15 s,
 then the call fails with `unloading`) is upstream's as it is. Its unload settles within 10 s

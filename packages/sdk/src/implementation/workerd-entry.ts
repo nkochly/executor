@@ -484,8 +484,8 @@ export class AppDataSupervisor extends DurableObject<Environment> {
    * selection of the same app can arrive during that unload, run, and still be waiting on its
    * reply when the reset fires; the reset would fail that reply after its write and the host would
    * send it again. So an unload takes this number when it begins, and its reset goes ahead only if
-   * no request has arrived since. Unloads are not counted, so another selection's unload in the
-   * meantime changes nothing an earlier one sees.
+   * no request has arrived since and every request is answered (`#idleSince`). Unloads are not
+   * counted, so another selection's unload in the meantime changes nothing an earlier one sees.
    */
   #received = 0;
   /**
@@ -518,14 +518,15 @@ export class AppDataSupervisor extends DurableObject<Environment> {
   }
   /**
    * Reset this instance once the app Worker limit has unloaded its facet, when it has received no
-   * request since that unload began, has answered every request and holds no page's socket. workerd frees an unloaded facet's Worker, and that
-   * Worker's memory, only when it later drops the object that loaded it. Apps called in quick
-   * succession outrun that, so without the reset a burst of apps with a database runs the process
-   * out of memory. The reset runs after the unload's reply, which the unload sends only once every
-   * call's release has finished. A request that arrives as it resets has not started, and the host
-   * sends it again; not a cancel, whose call has ended, nor an unload, which would find no facet
-   * loaded in the next instance, since the one that started the reset left none. The app's storage, its alarm and its revision are kept; its next request
-   * starts a new instance.
+   * request since that unload began, has answered every request and holds no page's socket.
+   * workerd frees an unloaded facet's Worker, and that Worker's memory, only when it later drops
+   * the object that loaded it. Apps called in quick succession outrun that, so without the reset a
+   * burst of apps with a database runs the process out of memory. The reset runs after the
+   * unload's reply, which the unload sends only once every call's release has finished. A request
+   * that arrives as it resets has not started, and the host sends it again; not a cancel, whose
+   * call has ended, nor an unload, which would find no facet loaded in the next instance, since
+   * the one that started the reset left none. The app's storage, its alarm and its revision are
+   * kept; its next request starts a new instance.
    */
   #resetWhenIdle(seen: number) {
     const faults = this.env.SUPERVISOR_FAULTS;
