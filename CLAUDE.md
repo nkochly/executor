@@ -55,6 +55,10 @@ against `REVIEW.md`.
   that has it, as `accounts.md` does for field help.
 - **The MCP `call` tool takes `calls: [...]`,** so an upstream test that calls
   one tool needs adapting when it is ported.
+- **An app's data supervisor is reached through `appData(env, app)`** in
+  `workerd-entry.ts`, which names it for the US location hint. Upstream hunks
+  call `env.DATA.getByName(app)`, which reaches a different object without the
+  app's data; a port rewrites each one (U1, executor#150).
 - **Deploy:** wiki_mcp `ci.yml`, mode `deploy`, packages `executor-v2`, one
   run at a time across the beta unit. The product object moves to the new
   version about five minutes after the Worker does.
