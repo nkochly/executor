@@ -523,7 +523,8 @@ export class AppDataSupervisor extends DurableObject<Environment> {
    * succession outrun that, so without the reset a burst of apps with a database runs the process
    * out of memory. The reset runs after the unload's reply, which the unload sends only once every
    * call's release has finished. A request that arrives as it resets has not started, and the host
-   * sends it again. The app's storage, its alarm and its revision are kept; its next request
+   * sends it again; not a cancel, whose call has ended, nor an unload, which would find no facet
+   * loaded in the next instance, since the one that started the reset left none. The app's storage, its alarm and its revision are kept; its next request
    * starts a new instance.
    */
   #resetWhenIdle(seen: number) {
@@ -803,7 +804,9 @@ export default {
     if (url.pathname === "/evaluated") {
       const command = Schema.decodeUnknownOption(EvaluatedCommandJson)(await request.text());
       if (command._tag === "None") return new Response(null, { status: 400 });
-      const reply = await appData(env, url.searchParams.get("app") ?? "").evaluated(command.value);
+      const reply = await toSupervisor(env, url.searchParams.get("app") ?? "", (supervisor) =>
+        supervisor.evaluated(command.value),
+      );
       return new Response(Schema.encodeUnknownSync(EvaluatedReplyJson)(reply), {
         headers: { "content-type": "application/json" },
       });
