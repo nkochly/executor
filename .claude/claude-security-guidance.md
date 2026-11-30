@@ -13,7 +13,7 @@ The same in every Trifecta repo. Master copy: wiki_mcp `.claude/claude-security-
 
 - Cloudflare Access is checked first on every route, before any other work. The only routes outside it are the ones a repo's `CLAUDE.md` names as exceptions (wiki `/hooks/*` and the connect host, the microsite door, wallflower's `SiteDoor`, the live check's token). A new route outside Access, or a new exception, is a finding.
 - Identity comes from the verified Access JWT or OAuth token, never from a header, query string, body field or label the caller sets. `x-trifecta-acting-for` and Executor's who-is-calling label are labels: they never decide access on their own.
-- Grants decide who may read. A missing grant answers exactly as a missing item does (404), never 403 with a reason that leaks that the item exists.
+- Grants decide who may read. In the wiki, a missing grant answers exactly as a missing wiki does; nowhere does a refusal's text tell a caller that an item they cannot read exists.
 - Muster: `requireCap` runs and fails closed before every `ProjectDO` call, in REST routes and every MCP tool wrapper. The wiki: one wiki id per tool call; no tool takes two.
 - Every query that reads by id is scoped to the caller's tenant and project; an id from the caller is never trusted to belong to them.
 
@@ -22,7 +22,7 @@ The same in every Trifecta repo. Master copy: wiki_mcp `.claude/claude-security-
 - Every read path that returns prose to a model goes through the one `spotlight()` (wiki_mcp `src/spotlight/spotlight.ts`, copied as `vendor/spotlight`), with `RETRIEVED_DATA_NOTICE`. A second copy, or a path that skips it, is a finding.
 - Server text reaches the DOM with `textContent`, never `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `dangerouslySetInnerHTML`. Markdown is rendered only through the repo's existing sanitising renderer.
 - The lookout sends Webex messages as `text`, never `markdown`.
-- Validate every MCP tool input and REST body with its zod schema at the edge; error text the caller reads is a plain reason, never a stack, a SQL statement or another tenant's data.
+- Validate every MCP tool input and REST body against its schema at the edge; error text the caller reads is a plain reason, never a stack, a SQL statement or another tenant's data.
 - No `eval`, `new Function`, or shell string built from input. Executor runs agent programs only in its isolated Dynamic Worker with no outbound network.
 
 ## Outbound calls
