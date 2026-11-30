@@ -224,6 +224,21 @@ These are the Trifecta's names for what agents meet through it.
   *Code:* wiki_mcp `trifecta/ci/live-check.mjs`, stage setting `liveCheck`;
   each checked service's `LIVE_CHECK_CLIENT_ID`.
 
+### The probe
+
+- **probe**: The operator-only Worker that runs one read-only SQL statement
+  against one live Durable Object of a Trifecta service and returns its rows
+  marked as retrieved data. Every statement runs in a transaction it always
+  rolls back, and every call is logged, never its rows. It reads past grants
+  and capabilities, so only an operator, or an agent acting for one, may use
+  it.
+  *Not:* a backup (a copy up to a day old), a restore (it writes), a lookout
+  check (fixed rules on health routes), the live check, or Executor code mode
+  (the engine an agent drives the probe with).
+  *Code:* common `packages/probe` (Worker `probe`) and
+  `packages/probe-query` (`readOnlyQuery`), copied into each served repo;
+  each served Worker's `Probe` entrypoint.
+
 ### How the repos are built
 
 - **shared rules**: The coding rules every Trifecta repo follows, written
