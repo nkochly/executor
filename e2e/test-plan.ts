@@ -7078,6 +7078,17 @@ export const scenarios = plan({
       local: na("Local has no hosted organization policies."),
     },
   },
+  manyAppsDiscovery: {
+    fixtures: "actors",
+    file: "many-apps-discovery.spec.ts",
+    title:
+      "MCP search and the resource directory serve more apps and accounts than one SQLite statement binds",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("The 100-value statement limit is SQLite's; the self-host SQLite run covers it."),
+      local: na("Local has no hosted organization policies."),
+    },
+  },
   toolCallStatements: {
     fixtures: "actors",
     file: "tool-call-statements.spec.ts",
