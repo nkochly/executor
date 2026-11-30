@@ -3,6 +3,7 @@ import { ConnectionId } from "@executor-js/mcp-auth/connections";
 import { mcpResource } from "@executor-js/mcp-auth";
 import { Effect, Schema } from "effect";
 import { SqlClient, SqlError } from "effect/sql";
+import { inValues } from "fumadb-effect/dialect";
 import { HttpApiBuilder } from "effect/http-api";
 import { HostedApi } from "../contracts/api.ts";
 import { CurrentUserId } from "../contracts/auth.ts";
@@ -251,14 +252,14 @@ const validate = (
     const appIds = input.apps.map((app) => app.app);
     if (appIds.length > 0) {
       const found = yield* sql`select id from executor_apps
-        where owner = ${organizationOwner(organization)} and ${sql.in("id", appIds)}`;
+        where owner = ${organizationOwner(organization)} and ${inValues(sql, "id", appIds)}`;
       const known = new Set(found.map((row) => String(row["id"])));
       const missing = appIds.find((id) => !known.has(id));
       if (missing !== undefined) return yield* new BundleInvalid({ reason: "app", id: missing });
     }
     if (input.groups.length > 0) {
       const found = yield* sql`select id from hosted_groups
-        where organization_id = ${organization} and ${sql.in("id", input.groups)}`;
+        where organization_id = ${organization} and ${inValues(sql, "id", input.groups)}`;
       const known = new Set(found.map((row) => String(row["id"])));
       const missing = input.groups.find((id) => !known.has(id));
       if (missing !== undefined) return yield* new BundleInvalid({ reason: "group", id: missing });

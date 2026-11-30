@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
+import { inValues } from "fumadb-effect/dialect";
 import { GroupId, GroupMemberId } from "../contracts/groups.ts";
 import {
   OrganizationForbidden,
@@ -23,10 +24,10 @@ export const requireGroupSharing = (
     const actor = (yield* Schema.decodeUnknownEffect(Schema.Array(Member))(members))[0];
     if (members.length !== 1 || actor === undefined) return yield* new OrganizationForbidden();
     const existing =
-      yield* sql`select id from hosted_groups where organization_id = ${organization} and ${sql.in("id", groups)} order by id for share`;
+      yield* sql`select id from hosted_groups where organization_id = ${organization} and ${inValues(sql, "id", groups)} order by id for share`;
     if (existing.length !== groups.length) return yield* new OrganizationForbidden();
     if (actor.role !== "member") return;
     const memberships =
-      yield* sql`select group_id from hosted_group_members where member_id = ${actor.id} and ${sql.in("group_id", groups)} for share`;
+      yield* sql`select group_id from hosted_group_members where member_id = ${actor.id} and ${inValues(sql, "group_id", groups)} for share`;
     if (memberships.length !== groups.length) return yield* new OrganizationForbidden();
   });

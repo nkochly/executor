@@ -39,6 +39,10 @@
       "rules": { "executor/no-module-level-mutable-state": "error" },
     },
     {
+      "files": ["apps/hosted/server/src/**"],
+      "rules": { "executor/sqlite-bound-list": "error" },
+    },
+    {
       // Worker entry points: initialization runs once per isolate, for every request it serves.
       "files": ["apps/hosted/cloud/src/**"],
       "rules": { "executor/no-shared-wait-in-worker-initialization": "error" },

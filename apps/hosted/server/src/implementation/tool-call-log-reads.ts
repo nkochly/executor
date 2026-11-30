@@ -8,7 +8,7 @@ import { type App, AppId, Cursor, RequestInvalid, StorageError } from "@executor
 import { Clock, Effect, Option, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { SqlError, type Statement } from "effect/sql";
-import { isSqlite, SqlBoolean } from "fumadb-effect/dialect";
+import { inValues, isSqlite, SqlBoolean } from "fumadb-effect/dialect";
 import { HostedApi } from "../contracts/api.ts";
 import { CurrentUserId } from "../contracts/auth.ts";
 import { HostedExecutor } from "../contracts/executor.ts";
@@ -369,7 +369,7 @@ const listCalls = (query: ToolCallQuery) =>
         runIds.length === 0
           ? []
           : yield* sql`select run_id as id, ${countAll(sql)} as calls from hosted_tool_calls
-              where organization_id = ${access.organization} and ${sql.in("run_id", runIds)}
+              where organization_id = ${access.organization} and ${inValues(sql, "run_id", runIds)}
                 and (${text(sql, access.own)} is null or user_id = ${access.own})
                 and started_at >= ${kept}
               group by run_id`.pipe(
