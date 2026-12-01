@@ -14,7 +14,7 @@
     "@executor-js/sdk": "workspace:*",
     "@executor-js/telemetry": "workspace:*",
     "effect": "4.1.4",
-    "isomorphic-git": "1.38.6",
+    "isomorphic-git": "1.38.8",
     "memfs": "4.57.7"
   }
 }
