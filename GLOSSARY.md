@@ -36,12 +36,17 @@ it with every name it has today.
 
 ### Who and which team
 
-- **tenant**: One team: an account manager and their extended team. Its slug
-  is owned by wiki_mcp and is the same in every service. Say "team" where
-  people read, "tenant" in code.
+- **tenant**: One team (an account manager and their extended team), or one
+  person's personal tenant. Its slug is owned by wiki_mcp and is the same in
+  every service. Say "team" where people read a team tenant, "tenant" in code.
   *Not:* an organization, a Studio workspace, or an Access group.
   *Code:* wiki_mcp `src/control/d1.ts`, `src/federation/tenants.ts`; Muster
   `apps/muster/src/tenants.ts`; Executor `organizationId`.
+- **personal tenant**: The tenant one person owns alone, made on their first
+  call to any service. A call that names no tenant goes to it.
+  *Not:* a team tenant, a customer account, or the person's grants.
+  *Code:* wiki_mcp `src/federation/tenants.ts`; Muster
+  `apps/muster/src/tenants.ts`.
 - **member**: A person in a tenant, with the role `owner`, `admin` or
   `member`. Membership gives administrative rights, never read access.
   *Not:* a grant.
@@ -223,6 +228,17 @@ These are the Trifecta's names for what agents meet through it.
   AgentJobCheck (a Muster job over MCP, no browser), or a wiki page.
   *Code:* wiki_mcp `trifecta/ci/live-check.mjs`, stage setting `liveCheck`;
   each checked service's `LIVE_CHECK_CLIENT_ID`.
+- **live look**: One opening of a live page behind Cloudflare Access, asked
+  for by an operator or an agent acting for one, in Cloudflare's browser,
+  with the live look's own service token, sent only to hosts on the stage's
+  domain. It loads and looks, never clicks or writes, and answers the HTTP
+  status, the page's text marked as retrieved data, a screenshot and the
+  console errors. Only Access applications whose policy names its token let
+  it in. Every look is logged, never its text.
+  *Not:* the live check (on the deploy's CI runner, fails the deploy), the
+  probe (SQL rows, not pages), a lookout check, or a wiki page.
+  *Code:* common `packages/live-look` (Worker `live-look`), stage setting
+  `liveLook`.
 
 ### The probe
 
