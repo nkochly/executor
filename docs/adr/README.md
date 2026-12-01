@@ -27,3 +27,4 @@ this fork started from. Upstream's files keep upstream's code comments, so ports
 | [0015](0015-imported-mcp-servers-pass-their-skills.md)    | Imported MCP servers pass their skills through                |
 | [0016](0016-app-builds-in-their-own-worker.md)            | App builds in their own Worker                                |
 | [0017](0017-data-supervisor-reset-waits-for-answers.md)   | A data supervisor's reset waits for every answer              |
+| [0018](0018-probe-entrypoint.md)                          | The probe reads the product, never sign-in tokens             |

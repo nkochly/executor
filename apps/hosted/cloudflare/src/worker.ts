@@ -29,14 +29,20 @@ import {
   type RestoreTest,
 } from "@executor-js/hosted-cloudflare/backup";
 import { traced, type WorkersTracing } from "./trace.ts";
+import { productProbeRead } from "./probe.ts";
+import type { ProbeAnswer, ProbeRead } from "../../../../vendor/probe-query/src/probe-query.ts";
 
 export { ExecutorMcpSession } from "./mcp-session.ts";
+export { Probe } from "./probe.ts";
 
 export interface ProductStub {
   fetch(request: Request): Promise<Response>;
   workflow(request: Request): Promise<Response>;
   mcpBackend(request: Request, call: McpBackendCall): Promise<WireExit>;
   accountsToReconnect(): Promise<readonly AccountToReconnect[]>;
+}
+interface ProbedProduct {
+  probeRead(read: ProbeRead): Promise<ProbeAnswer>;
 }
 interface RestoreTestStub {
   testRestore(stamp: string): Promise<RestoreTest>;
@@ -47,7 +53,9 @@ interface McpSessionStub {
   approvalAnswer(caller: string, address: unknown, response: unknown): Promise<WireExit>;
 }
 export interface Environment extends PlatformBindings, ProductLocationEnvironment {
-  readonly PRODUCT: ProductNamespace<ProductStub & RetiredProduct & RestoreTestStub>;
+  readonly PRODUCT: ProductNamespace<
+    ProductStub & RetiredProduct & RestoreTestStub & ProbedProduct
+  >;
   readonly BACKUPS?: BackupBucket;
   readonly EXECUTOR_PRODUCT_RESTORE?: string;
   readonly MCP_SESSIONS?: {
@@ -115,6 +123,10 @@ export class ExecutorProduct
   async accountsToReconnect(): Promise<readonly AccountToReconnect[]> {
     if (this.#retired || this.#restoreTest) return this.#successor().accountsToReconnect();
     return (await this.#product()).accountsToReconnect();
+  }
+  async probeRead(read: ProbeRead): Promise<ProbeAnswer> {
+    if (this.#retired || this.#restoreTest) return this.#successor().probeRead(read);
+    return productProbeRead(this.#state.storage, read);
   }
   async exportPage(cursor: StorageCursor | null): Promise<StoragePage> {
     if (!this.#retired) throw new Error("Only a retired product exports its storage");

@@ -13,6 +13,7 @@ export default defineConfig({
       "e2e/tests/cloudflare-build-reads.spec.ts",
       "e2e/tests/cloudflare-account-reconnects.spec.ts",
       "e2e/tests/cloudflare-app-builds.spec.ts",
+      "e2e/tests/cloudflare-probe.spec.ts",
     ],
     fileParallelism: false,
     testTimeout: 90_000,
