@@ -10,6 +10,7 @@
     "dist",
     "node_modules",
     "patches",
+    "vendor",
     "bun.lock",
     "*.tsbuildinfo",
     "**/.generated",

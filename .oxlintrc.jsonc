@@ -119,6 +119,7 @@
   ],
   "ignorePatterns": [
     "scripts/comment-ratchet.mjs",
+    "vendor/",
     ".alchemy/",
     "**/.blume/",
     ".local/",
