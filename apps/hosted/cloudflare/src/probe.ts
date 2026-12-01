@@ -17,6 +17,7 @@ import type { Environment } from "./worker.ts";
 
 export const PRODUCT_HIDDEN: ProbeHidden = {
   tables: ["executor_account_connections"],
+  keyPrefixes: ["artifacts-token:"],
   columns: {
     session: ["token"],
     account: ["accessToken", "refreshToken", "idToken", "password"],
@@ -45,7 +46,7 @@ export const EXECUTOR_PROBE_KINDS: readonly ProbeObjectKind[] = [
   {
     kind: "product",
     naming: "product, the one product object",
-    about: `The product: people, organizations and sessions (Better Auth tables), apps, deployments, accounts, installations, schedules, webhooks and workflow runs (executor_*), and access, groups, bundles and tool calls (hosted_*). Hidden, since they hold sign-in tokens or credentials: the table executor_account_connections (connection links) and the columns ${hiddenSummary}. Name the columns you want; SELECT * on those tables is refused.`,
+    about: `The product: people, organizations and sessions (Better Auth tables), apps, deployments, accounts, installations, schedules, webhooks and workflow runs (executor_*), and access, groups, bundles and tool calls (hosted_*). Hidden, since they hold sign-in tokens or credentials: the table executor_account_connections, the columns ${hiddenSummary}, and keys under artifacts-token:. Name the columns you want; SELECT * on those tables is refused.`,
     reads: "sql",
     hidden: PRODUCT_HIDDEN,
     queries: [
@@ -95,11 +96,17 @@ export const EXECUTOR_PROBE_KINDS: readonly ProbeObjectKind[] = [
   },
 ];
 
-export const executorProbeRead = (
+export const productProbeRead = (
   storage: DurableObjectStorage,
-  hidden: ProbeHidden,
   read: ProbeRead,
-): Promise<ProbeAnswer> => probeRead(storage as unknown as ProbeObjectStorage, read, hidden);
+): Promise<ProbeAnswer> =>
+  probeRead(storage as unknown as ProbeObjectStorage, read, PRODUCT_HIDDEN);
+
+export const mcpSessionProbeRead = (
+  storage: DurableObjectStorage,
+  read: ProbeRead,
+): Promise<ProbeAnswer> =>
+  probeRead(storage as unknown as ProbeObjectStorage, read, MCP_SESSION_HIDDEN);
 
 interface Probed {
   probeRead(read: ProbeRead): Promise<ProbeAnswer>;

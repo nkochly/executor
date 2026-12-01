@@ -16,9 +16,13 @@ await writeFile(
     compatibility_date: deployed.compatibility_date,
     compatibility_flags: deployed.compatibility_flags,
     durable_objects: {
-      bindings: [{ name: "PRODUCT", class_name: "Product" }],
+      bindings: [
+        { name: "PRODUCT", class_name: "Product" },
+        { name: "MCP_SESSIONS", class_name: "Session" },
+      ],
     },
-    migrations: [{ tag: "v1", new_sqlite_classes: ["Product"] }],
+    services: [{ binding: "PROBE", service: "probe", entrypoint: "Probe" }],
+    migrations: [{ tag: "v1", new_sqlite_classes: ["Product", "Session"] }],
   }),
 );
 

@@ -29,7 +29,7 @@ import {
   type RestoreTest,
 } from "@executor-js/hosted-cloudflare/backup";
 import { traced, type WorkersTracing } from "./trace.ts";
-import { executorProbeRead, PRODUCT_HIDDEN } from "./probe.ts";
+import { productProbeRead } from "./probe.ts";
 import type { ProbeAnswer, ProbeRead } from "../../../../vendor/probe-query/src/probe-query.ts";
 
 export { ExecutorMcpSession } from "./mcp-session.ts";
@@ -126,7 +126,7 @@ export class ExecutorProduct
   }
   async probeRead(read: ProbeRead): Promise<ProbeAnswer> {
     if (this.#retired || this.#restoreTest) return this.#successor().probeRead(read);
-    return executorProbeRead(this.#state.storage, PRODUCT_HIDDEN, read);
+    return productProbeRead(this.#state.storage, read);
   }
   async exportPage(cursor: StorageCursor | null): Promise<StoragePage> {
     if (!this.#retired) throw new Error("Only a retired product exports its storage");

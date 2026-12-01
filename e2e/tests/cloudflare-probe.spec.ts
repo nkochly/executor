@@ -38,29 +38,46 @@ const Kinds = Schema.Array(
 const Answer = Schema.Struct({
   ok: Schema.Boolean,
   code: Schema.optional(Schema.String),
+  reason: Schema.optional(Schema.String),
   value: Schema.optional(Schema.Struct({ rows: Schema.Array(Schema.Array(Schema.Unknown)) })),
 });
+const Tables = Schema.Struct({
+  ok: Schema.Boolean,
+  value: Schema.optional(
+    Schema.Array(Schema.Struct({ columns: Schema.Array(Schema.Struct({ name: Schema.String })) })),
+  ),
+});
+const Hidden = Schema.Struct({
+  tables: Schema.Array(Schema.String),
+  columns: Schema.Record(Schema.String, Schema.Array(Schema.String)),
+});
 
-const read = (body: unknown) =>
+const product = { kind: "product", name: "product" };
+
+const get = <S extends Schema.Top>(path: string, schema: S) =>
+  Effect.gen(function* () {
+    const { origin } = yield* ProbeHost;
+    const client = yield* HttpClient.HttpClient;
+    const response = yield* client.execute(HttpClientRequest.get(`${origin}${path}`));
+    return yield* response.json.pipe(Effect.flatMap(Schema.decodeUnknownEffect(schema)));
+  });
+
+const ask = <S extends Schema.Top>(body: unknown, schema: S) =>
   Effect.gen(function* () {
     const { origin } = yield* ProbeHost;
     const client = yield* HttpClient.HttpClient;
     const response = yield* client.execute(
       HttpClientRequest.post(`${origin}/`).pipe(HttpClientRequest.bodyJsonUnsafe(body)),
     );
-    return yield* response.json.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Answer)));
+    return yield* response.json.pipe(Effect.flatMap(Schema.decodeUnknownEffect(schema)));
   });
 
-const query = (sql: string) => read({ op: "query", sql });
+const query = (sql: string) => ask({ op: "query", target: product, sql }, Answer);
 
 layer(probeHost, { excludeTestServices: true })("Cloudflare product probe", (it) => {
   it.effect("runs every query the product's probe kind lists against the migrated schema", () =>
     Effect.gen(function* () {
-      const { origin } = yield* ProbeHost;
-      const client = yield* HttpClient.HttpClient;
-      const kinds = yield* (yield* client.execute(
-        HttpClientRequest.get(`${origin}/kinds`),
-      )).json.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Kinds)));
+      const kinds = yield* get("/kinds", Kinds);
       const product = kinds.find((kind) => kind.kind === "product");
       expect(product?.queries.length).toBeGreaterThan(0);
       for (const { title, sql } of product?.queries ?? []) {
@@ -100,5 +117,50 @@ layer(probeHost, { excludeTestServices: true })("Cloudflare product probe", (it)
         });
       }
     }).pipe(Effect.orDie),
+  );
+
+  it.effect("hides only tables and columns the migrated schema has", () =>
+    Effect.gen(function* () {
+      const hidden = yield* get("/hidden", Hidden);
+      const missing: string[] = [];
+      for (const table of [...hidden.tables, ...Object.keys(hidden.columns)]) {
+        const answer = yield* ask({ op: "schema", target: product, table }, Tables);
+        const names = answer.value?.[0]?.columns.map((column) => column.name);
+        if (names === undefined) missing.push(table);
+        for (const name of hidden.columns[table] ?? [])
+          if (names !== undefined && !names.includes(name)) missing.push(`${table}.${name}`);
+      }
+      expect(missing).toEqual([]);
+    }).pipe(Effect.orDie),
+  );
+
+  it.effect("lists the product's keys without its Artifacts write tokens", () =>
+    Effect.gen(function* () {
+      const answer = yield* ask({ op: "keys", target: product }, Answer);
+      expect(answer.value?.rows.map(([key]) => key)).toEqual(["product-setting"]);
+    }).pipe(Effect.orDie),
+  );
+
+  it.effect(
+    "reads a caller's MCP session keys, none of another caller's, and no product but the one",
+    () =>
+      Effect.gen(function* () {
+        yield* get("/seed", Schema.Unknown);
+        const kept = yield* ask(
+          { op: "keys", target: { kind: "mcp-session", name: "caller-1" } },
+          Answer,
+        );
+        expect(kept.value?.rows.map(([key]) => key)).toEqual(["mcp-session:code:s1"]);
+        const unused = yield* ask(
+          { op: "keys", target: { kind: "mcp-session", name: "caller-2" } },
+          Answer,
+        );
+        expect(unused.value?.rows ?? []).toEqual([]);
+        const other = yield* ask(
+          { op: "keys", target: { kind: "product", name: "other" } },
+          Answer,
+        );
+        expect(other.code).toBe("no_such_object");
+      }).pipe(Effect.orDie),
   );
 });

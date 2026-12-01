@@ -4,7 +4,7 @@ import type { McpBackendCall, WireExit } from "@executor-js/hosted-server";
 import type { BrowserApprovalAddress } from "@executor-js/mcp/browser";
 import type { ProductNamespace } from "@executor-js/hosted-cloudflare/product-location";
 import type { ProbeAnswer, ProbeRead } from "../../../../vendor/probe-query/src/probe-query.ts";
-import { executorProbeRead, MCP_SESSION_HIDDEN } from "./probe.ts";
+import { mcpSessionProbeRead } from "./probe.ts";
 
 export const mcpSessionAccessHeader = "x-executor-mcp-access";
 
@@ -57,7 +57,7 @@ export class ExecutorMcpSession extends DurableObject<McpSessionEnvironment> {
       await this.#state.storage.setAlarm(due);
   }
   async probeRead(read: ProbeRead): Promise<ProbeAnswer> {
-    return executorProbeRead(this.#state.storage, MCP_SESSION_HIDDEN, read);
+    return mcpSessionProbeRead(this.#state.storage, read);
   }
   async fetch(request: Request): Promise<Response> {
     const session = await this.#session();

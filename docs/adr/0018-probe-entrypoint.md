@@ -25,17 +25,25 @@ clients, and the credentials of every connected account stay out.
   `verification.value`; the OAuth provider's access and refresh tokens and client secrets; and
   the `encrypted` or `encrypted_credentials` column of accounts, grants, OAuth attempts, OAuth
   clients, stored OAuth clients, webhooks and event subscriptions. One table whole,
-  `executor_account_connections`, whose ids are connection links. A statement that reads a
-  hidden column, compares it through an index, or reads a whole row of such a table is refused;
-  `SELECT *` on those tables is refused, so name the columns.
+  `executor_account_connections`, whose `state` holds the account a finished connection made.
+  A statement that reads a hidden column, compares it through an index, or reads a whole row of
+  such a table is refused; `SELECT *` on those tables is refused, so name the columns. The
+  `encrypted` payloads of tool approvals, events and workflow runs stay readable: they are
+  ciphertext of tool input, not credentials, and no key leaves the product. The product's keys
+  are served without `artifacts-token:`, each an app's sealed Artifacts write token.
+- The product and the session object each have one read function, `productProbeRead` and
+  `mcpSessionProbeRead`, which fixes what that object hides, so no caller passes a hidden set.
 - A new table or column that holds a token or credential joins `PRODUCT_HIDDEN` in the same change.
-- `cloudflare-probe.spec.ts` migrates the real auth and product schemas in a Durable Object, runs
-  every query the `product` kind lists, reads a session's and an account's other columns, and
-  holds each token read refused.
+- `cloudflare-probe.spec.ts` calls the real `Probe` entrypoint over a product object that
+  migrates the real auth and product schemas and an MCP session object. It runs every query the
+  `product` kind lists, holds every hidden table and column to a name the schema has, reads a
+  session's and an account's other columns, holds each token read refused, and lists keys
+  without the Artifacts tokens.
 
 ## Consequences
 
-- An app's own data is not served. It lives in facets of `AppDataSupervisor` in the apps Worker,
+- An app's records the product keeps (`executor_app_records`) are served like any product table.
+  The data an app keeps itself is not. It lives in facets of `AppDataSupervisor` in the apps Worker,
   which run the app's code from its `apps` release; reading one needs a `probeRead` in that
   framework, which reaches a live app only when Nathan moves it to the new release.
 - The supervisor's own storage holds no app data and is not served either.
