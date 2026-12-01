@@ -15,7 +15,8 @@ against `REVIEW.md`.
 - **No `notes/` folder.** Every `notes/*.md` link is dead: in `AGENTS.md`,
   the executor-e2e skill, package READMEs and `plans/`. The decision records and `CONTEXT.md` hold what
   the fork knows.
-- **CI is two workflows on GitHub-hosted runners**, on every pull request,
+- **CI is two workflows on the Cloudflare runners** (cf-github-runners, which
+  serve private repositories only), on every pull request,
   every push to the working branch and manual dispatch. `check.yml` runs `bun run check`, then
   `e2e-sqlite`, one self-host scenario on SQLite (decision record 0006).
   `comment-ratchet.yml` runs the comment ratchet and the glossary check.

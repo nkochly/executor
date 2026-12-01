@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, cf, ci-coordinator-8gb]
     timeout-minutes: 30
     permissions:
       contents: read
@@ -28,7 +28,7 @@ jobs:
       - run: bun run check
 
   e2e-sqlite:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, cf, playwright]
     timeout-minutes: 20
     permissions:
       contents: read
@@ -40,7 +40,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: bun x playwright install --with-deps chromium
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
+      - run: bun x playwright install chromium
       - run: bun run e2e:prepare
       - run: bun run e2e:self-host --test-name 'MCP execute over 7,000 tools'
       - run: bun run e2e:self-host --test-name 'MCP search reads every app'
